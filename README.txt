@@ -1,2 +1,4 @@
-Nature Experience V0.3.1
-Vervang de bestanden in dezelfde GitHub Pages repository. Open de app opnieuw en controleer V0.3.1. Dashboard > Gegevens overzetten: exporteer JSON naar iCloud Drive; importeer op het andere apparaat. Afgeronde belevingen worden toegevoegd op basis van hun ID; bestaande belevingen worden niet overschreven. Onafgeronde belevingen worden niet geïmporteerd. Foto's en beschikbare geluidsopnamen worden meegenomen. Oudere JSON-back-ups worden ondersteund, maar bevatten geen geluid. Geen automatische synchronisatie. Lokale opslag blijft beperkt. GPS vereist HTTPS en toestemming; achtergrondregistratie en offline kaarten zijn niet gegarandeerd.
+Nature Experience v0.4
+Vervang de bestanden in dezelfde GitHub Pages repository. Maak vooraf een JSON-back-up. De bestaande lokale opslag en import/export blijven behouden.
+Nieuw: gevoelens, interactieve Leaflet-kaarten, automatisch routekader, GPS-punten en indicatie van onzekere trajecten, emotie- en gevoelsinzichten.
+Leaflet en kaarttegels vereisen internet bij laden; geen volledige offline kaart. De knop 15 km overzicht toont het grotere gebied, zonder vooraf alle tegels te downloaden. iOS kan GPS pauzeren bij vergrendeling; ontbrekende oude punten zijn niet herstelbaar. Stippellijnen zijn indicatief. Afstand blijft de som van geregistreerde punten, inclusief onzekere verbindingen.

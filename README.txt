@@ -1,4 +1,5 @@
-Nature Experience v0.4
-Vervang de bestanden in dezelfde GitHub Pages repository. Maak vooraf een JSON-back-up. De bestaande lokale opslag en import/export blijven behouden.
-Nieuw: gevoelens, interactieve Leaflet-kaarten, automatisch routekader, GPS-punten en indicatie van onzekere trajecten, emotie- en gevoelsinzichten.
-Leaflet en kaarttegels vereisen internet bij laden; geen volledige offline kaart. De knop 15 km overzicht toont het grotere gebied, zonder vooraf alle tegels te downloaden. iOS kan GPS pauzeren bij vergrendeling; ontbrekende oude punten zijn niet herstelbaar. Stippellijnen zijn indicatief. Afstand blijft de som van geregistreerde punten, inclusief onzekere verbindingen.
+Nature Experience v0.5
+Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
+Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
+Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
+Lokale opslag en import/export blijven behouden. Import overschrijft bestaande belevingen niet. Kaarten vereisen internet; GPS op vergrendelde iOS blijft beperkt.

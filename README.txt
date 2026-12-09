@@ -1,5 +1,7 @@
-Nature Experience v0.5
+Nature Experience v0.5.1
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
 Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
 Lokale opslag en import/export blijven behouden. Import overschrijft bestaande belevingen niet. Kaarten vereisen internet; GPS op vergrendelde iOS blijft beperkt.
+
+0.5.1: compact overzicht, aangepaste evaluatievraag en gevoelens vóór herbeleven; de bestaande meting na herbeleven blijft de dashboardmeting.

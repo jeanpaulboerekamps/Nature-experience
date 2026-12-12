@@ -5,3 +5,5 @@ Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan vi
 Lokale opslag en import/export blijven behouden. Import overschrijft bestaande belevingen niet. Kaarten vereisen internet; GPS op vergrendelde iOS blijft beperkt.
 
 0.5.2: compact overzicht, aangepaste evaluatievraag en gevoelens vóór herbeleven; de bestaande meting na herbeleven blijft de dashboardmeting.
+
+V0.5.3: IndexedDB voor belevingen; oude localStorage blijft als migratiekopie. Maak vooraf een JSON-back-up. Scherm aanhouden is optioneel; GPS op achtergrond niet gegarandeerd.

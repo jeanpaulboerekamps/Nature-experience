@@ -1,4 +1,4 @@
-Nature Experience v0.5.2
+Nature Experience v0.5.6
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
 Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
@@ -11,3 +11,5 @@ V0.5.4: IndexedDB voor belevingen; oude localStorage blijft als migratiekopie. M
 V0.5.4: Te late check-out en routecorrectie via Bewerken. Kies terugkeer naar start (30 m, na vertrek buiten 80 m), eindtijd of GPS-punt op kaart. Originele route en uitgesloten hoogtepunten/verdiepingen blijven bewaard. Ontbrekende GPS-punten worden niet gereconstrueerd. Maak eerst een JSON-back-up.
 
 V0.5.5: juiste beleving bij routecorrectie, specifiekere validatiemeldingen en tijdvelden met seconden.
+
+V0.5.6: eindtijd alleen via routecorrectie; hoogtepunt verwijderen via Bewerken, met bevestiging.

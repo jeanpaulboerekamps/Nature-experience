@@ -6,4 +6,6 @@ Lokale opslag en import/export blijven behouden. Import overschrijft bestaande b
 
 0.5.2: compact overzicht, aangepaste evaluatievraag en gevoelens vóór herbeleven; de bestaande meting na herbeleven blijft de dashboardmeting.
 
-V0.5.3: IndexedDB voor belevingen; oude localStorage blijft als migratiekopie. Maak vooraf een JSON-back-up. Scherm aanhouden is optioneel; GPS op achtergrond niet gegarandeerd.
+V0.5.4: IndexedDB voor belevingen; oude localStorage blijft als migratiekopie. Maak vooraf een JSON-back-up. Scherm aanhouden is optioneel; GPS op achtergrond niet gegarandeerd.
+
+V0.5.4: Te late check-out en routecorrectie via Bewerken. Kies terugkeer naar start (30 m, na vertrek buiten 80 m), eindtijd of GPS-punt op kaart. Originele route en uitgesloten hoogtepunten/verdiepingen blijven bewaard. Ontbrekende GPS-punten worden niet gereconstrueerd. Maak eerst een JSON-back-up.

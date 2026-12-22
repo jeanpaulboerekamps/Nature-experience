@@ -1,4 +1,4 @@
-Nature Experience v0.5.8
+Nature Experience v0.5.9
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
 Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
@@ -17,3 +17,5 @@ V0.5.6: eindtijd alleen via routecorrectie; hoogtepunt verwijderen via Bewerken,
 V0.5.7: werkelijke schermstatus in groen/rood, GPS-waarschuwing, nieuw hoogtepunt direct bij kaart, tekst vóór gelijkwaardige foto- en geluidsecties.
 
 V0.5.8: drie acties naast de kaart tijdens de beleving; verdieping heeft een eigen scherm. Hoogtepunten zijn direct aanpasbaar tijdens de sessie, inclusief foto en geluid. De GPS-route, oorspronkelijke locatie en tijd van een aangepast hoogtepunt blijven behouden. Gevoelens leren alleen van gekozen woorden en expliciet opgegeven eigen woorden; oude toelichtingen die als keuze terechtkwamen worden uit de suggesties gefilterd zonder de oude toelichting te verwijderen.
+
+V0.5.9: totale en gemiddelde afstand in Overzicht en Inzichten, op basis van de gekozen periode en belevingen met minimaal twee GPS-punten. In het dashboard van één beleving toont een geselecteerd hoogtepunt foto, tekst, type en eventueel geluid naast de kaart. Klik op een leeg stuk kaart of op Overzicht om terug te keren naar de belevingsgegevens.

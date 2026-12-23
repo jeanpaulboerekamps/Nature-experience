@@ -1,4 +1,4 @@
-Nature Experience v0.6.2
+Nature Experience v0.6.3
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
 Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
@@ -25,3 +25,5 @@ V0.6.0: check-in- en check-outgegevens kunnen via Bewerken achteraf worden aange
 V0.6.1: bij check-in en bewerken zijn Gesprek (reden) en Zakelijk contact (met wie) toegevoegd. In het detaildashboard vergroot een tik op de kaart deze schermvullend wanneer de gevoelens getoond worden. Een volgende tik op de kaart of Terug naar overzicht herstelt het gewone dashboard. Staat een hoogtepunt aan, dan herstelt de eerste tik op de kaart alleen het overzicht. Een hoogtepunt kiezen in de vergrote kaart brengt de normale detailindeling met dat hoogtepunt terug. Kaartcentrum en zoom blijven behouden.
 
 V0.6.2: detaildashboard toont drie kengetallen (duur in uren en minuten, afstand, hoogtepunten). GPS-punten blijven geregistreerd maar hun aantal staat niet meer in het detaildashboard. Bij schermvullende kaart zoomt de route proportioneel mee op basis van de kaartafmetingen, zonder de oorspronkelijke veldgegevens te wijzigen. Bij verkleinen wordt de automatische zoomstap weer teruggenomen; handmatige zoom en kaartcentrum blijven behouden.
+
+V0.6.3: optioneel vrij tekstveld Context bij check-in en bewerken (bijv. IVN-excursie of wandelen met Truus). Ingevulde context verschijnt in het detaildashboard en gaat mee in JSON-export/import. Oudere belevingen blijven bruikbaar zonder context. Gevoelens en GPS-gegevens blijven ongewijzigd.

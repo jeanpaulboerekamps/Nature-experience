@@ -1,4 +1,4 @@
-Nature Experience v0.6.6
+Nature Experience v0.6.7
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
 Evaluatie blijft na een maand beschikbaar via Kijk terug; vroeg evalueren kan via de individuele beleving. Bestaande evaluaties kunnen aangevuld worden. Inzichten vergelijkt complete meetreeksen; overzicht toont beschikbare metingen met aantallen.
@@ -33,3 +33,5 @@ V0.6.4: het individuele dashboard heeft één onderste balk met links alle klikb
 V0.6.5: de gevoelens staan per meetmoment als afzonderlijke woorden onder de emoticon, met de toelichting in hetzelfde vak. Sterwaardering en plus-/minpunten staan in hetzelfde paneel rechts naast de kaart. Het belangrijkste hoogtepunt wordt zichtbaar rood omlijnd in de galerij en op de kaart (indien een locatie bekend is) in plaats van als tekst bij de algemene gegevens. Selectie en kaartbediening blijven ongewijzigd.
 
 V0.6.6: onderste dashboardbalk in drie kolommen: links hoop vooraf en wat het heeft gebracht, midden hoogtepunten, rechts algemene gegevens. Ook eerder opgeslagen eigen gevoelswoorden worden onder de emoticon meegenomen. Als er geen woorden zijn opgeslagen staat dit expliciet aangegeven; niet-evalueren wordt apart aangeduid. Er worden geen gevoelens achteraf ingevuld. Op smalle schermen staan de drie delen onder elkaar.
+
+V0.6.7: Bewaar ook in Foto’s staat uitsluitend bij het bewerken van een opgeslagen hoogtepunt van een afgeronde beleving. Kies in het deelmenu Bewaar afbeelding; als delen niet beschikbaar is, download via Bestanden. Nieuwe foto’s worden waar mogelijk ook als origineel lokaal opgeslagen, naast de verkleinde kaartfoto. JPEG-bestanden krijgen ontbrekende opnamedatum en GPS uit het hoogtepunt of vastgelegde opnamemoment; bestaande bruikbare EXIF blijft behouden. Bij omzetting naar JPEG kan originele metadata verloren gaan. Als geen locatie bekend is, wordt geen GPS toegevoegd. Oude hoogtepunten hebben meestal alleen een verkleinde foto. Originele foto’s zitten in nieuwe JSON-back-ups; die kunnen aanzienlijk groter worden. Maak eerst een back-up en test de iOS-deelfunctie op het apparaat.

@@ -1,4 +1,4 @@
-/* Nature Experience: optional identity only. No local experience data is read or uploaded. */
+/* Nature Experience: optional identity and private sync session integration. */
 (() => {
   'use strict';
   let client, hooks, session = null, ready = false, available = false, recovery = false;
@@ -7,15 +7,16 @@
   const byId = id => document.getElementById(id);
   const showing = () => hooks?.isAccount();
   const validSession = () => !!session?.user?.id;
-  const homeMarkup = () => '<section class="account-strip"><div><b>Mijn account</b><small id="neAccountStatus">Optioneel · je belevingen blijven op dit apparaat.</small></div><button class="alt" onclick="NatureAccount.open()">Account</button></section>';
+  const homeMarkup = () => '<section class="account-strip"><div><b>Mijn account</b><small id="neAccountStatus">Optioneel · lokaal gebruiken kan altijd.</small></div><button class="alt" onclick="NatureAccount.open()">Account</button></section>';
   function updateHome() {
     const s = byId('neAccountStatus');
-    if (s) s.textContent = validSession() ? 'Ingelogd · je belevingen blijven op dit apparaat.' : 'Optioneel · je belevingen blijven op dit apparaat.';
+    if (s) s.textContent = validSession() ? 'Ingelogd · belevingen worden eerst lokaal opgeslagen.' : 'Optioneel · lokaal gebruiken kan altijd.';
   }
   function setSession(next) {
     if (next?.user?.id !== session?.user?.id) profile = null;
     session = next || null;
     updateHome();
+    window.NatureSync?.sessionChanged?.(client, session);
   }
   function feedback(t) {
     notice = t || '';
@@ -34,7 +35,7 @@
     return 'Dit is niet gelukt. Controleer je verbinding en probeer opnieuw.';
   }
   const back = '<button class="back" onclick="NatureAccount.home()">← Terug</button>';
-  const hints = '<p class="muted">Een account is niet verplicht. Je bestaande en nieuwe belevingen blijven in deze testversie op dit apparaat, ook na uitloggen.</p>';
+  const hints = '<p class="muted">Een account is niet verplicht. Je lokale belevingen blijven op dit apparaat, ook na uitloggen. Je kunt zelf kiezen om synchronisatie in te schakelen.</p>';
   const noticeMarkup = '<p id="neAuthNotice" class="account-notice" role="status" hidden></p>';
   function render() {
     if (!hooks || !showing()) return;
@@ -49,7 +50,8 @@
     if (validSession() && !recovery) {
       hooks.show(back+'<h1>Mijn account</h1><section><h2>Ingelogd</h2><p id="neEmail"></p><small>Gebruikers-ID</small><p class="account-id" id="neUserId"></p>'+hints+
         '<label for="neName">Profielnaam (optioneel)</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="Jouw naam"><button class="wide" id="neSaveName">Profielnaam opslaan</button><button class="wide alt" id="neTest">Verbinding testen / profiel ophalen</button>'+noticeMarkup+
-        '<button class="wide alt" id="neLogout">Uitloggen op dit apparaat</button></section>');
+        '<button class="wide alt" onclick="NatureSync.open()">Synchronisatie</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">Uitloggen op dit apparaat</button></section>');
+      window.NatureSync?.updateHome?.();
       byId('neEmail').textContent = session.user.email || 'Account';
       byId('neUserId').textContent = session.user.id;
       byId('neName').value = profile?.display_name || '';

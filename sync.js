@@ -50,7 +50,7 @@
     if(!l)return state(db).deferred?.[x.id]?withState(db,s=>{delete s.deferred[x.id]}):db;
     return withState(db,s=>{s.links[x.id]={...l,pendingDelete:true,place:x.place,start:x.start}});
   }
-  function deleteHint(id){return link(id)?' Deze beleving wordt ook uit het gekoppelde account verwijderd bij de volgende synchronisatie; bij verschillen wordt eerst om een keuze gevraagd.':''}
+  function deleteHint(id){return link(id)?` ${NE.t("Deze beleving wordt ook uit het gekoppelde account verwijderd bij de volgende synchronisatie; bij verschillen wordt eerst om een keuze gevraagd.")}`:''}
   function configure(h){hooks=h;window.addEventListener('online',()=>schedule(200));document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(300)});setInterval(()=>schedule(0),45000);}
   function sessionChanged(c,s){
     const next=s?.user?.id;
@@ -60,20 +60,20 @@
     updateHome();schedule(500);
   }
   function summary(){
-    if(!uid)return 'Niet ingelogd';
-    if(!enabled())return running?'Synchroniseren…':'Automatische synchronisatie voorbereiden';
-    if(running)return 'Synchroniseren…';
-    if(conflicts.length)return conflicts.length+' verschil(len) bekijken';
-    if(problemCount||status.startsWith('Niet'))return 'Synchronisatie vraagt aandacht';
-    if(reviewItems().length)return reviewItems().length+' lokale beleving(en) vragen een keuze';
-    if(!navigator.onLine)return 'Offline · lokaal opgeslagen';
-    return last?'Laatst gesynchroniseerd om '+new Date(last).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'Automatische synchronisatie aan';
+    if(!uid)return NE.t("Niet ingelogd");
+    if(!enabled())return running?NE.t("Synchroniseren…"):NE.t("Automatische synchronisatie voorbereiden");
+    if(running)return NE.t("Synchroniseren…");
+    if(conflicts.length)return conflicts.length+` ${NE.t("verschil(len) bekijken")}`;
+    if(problemCount||/^(Niet|Not)\b/.test(status))return NE.t("Synchronisatie vraagt aandacht");
+    if(reviewItems().length)return reviewItems().length+` ${NE.t("lokale beleving(en) vragen een keuze")}`;
+    if(!navigator.onLine)return NE.t("Offline · lokaal opgeslagen");
+    return last?`${NE.t("Laatst gesynchroniseerd om")} `+new Date(last).toLocaleTimeString(NE.locale(),{hour:'2-digit',minute:'2-digit'}):NE.t("Automatische synchronisatie aan");
   }
   function updateHome(){
-    const attention=!!uid&&(conflicts.length||problemCount||status.startsWith('Niet')||reviewItems().length);
+    const attention=!!uid&&(conflicts.length||problemCount||/^(Niet|Not)\b/.test(status)||reviewItems().length);
     for(const id of ['neSyncHome','neSyncDashboard']){
       const node=$(id);
-      if(node)node.innerHTML=attention?'<section class="account-strip sync-attention"><div><b>Synchronisatie</b><small>'+esc(summary())+'</small></div><button class="alt" onclick="NatureSync.open()">Bekijken</button></section>':'';
+      if(node)node.innerHTML=attention?`<section class="account-strip sync-attention"><div><b>${NE.t("Synchronisatie")}</b><small>`+esc(summary())+`</small></div><button class="alt" onclick="NatureSync.open()">${NE.t("Bekijken")}</button></section>`:'';
     }
     const lab=$('neSyncAccountStatus');if(lab)lab.textContent=summary();
   }
@@ -82,7 +82,7 @@
     if(running){return;}
     clearTimeout(timer);timer=setTimeout(()=>run(),delay);
   }
-  const paused=()=>Object.assign(new Error('Synchronisatie gepauzeerd'),{paused:true});
+  const paused=()=>Object.assign(new Error(NE.t("Synchronisatie gepauzeerd")),{paused:true});
   const context=()=>({uid,client,generation});
   function check(ctx){
     if(!ctx.uid||ctx.uid!==uid||ctx.generation!==generation||!hooks.safe()||!navigator.onLine||document.hidden)throw paused();
@@ -103,15 +103,15 @@
   const path=(ctx,h)=>ctx.uid+'/'+h;
   async function download(ctx,hash,expectedSize){
     check(ctx);
-    if(!HASH.test(hash))throw Error('Ongeldige bestandsverwijzing.');
+    if(!HASH.test(hash))throw Error(NE.t("Ongeldige bestandsverwijzing."));
     const {data,error}=await ctx.client.storage.from(BUCKET).download(path(ctx,hash));
     check(ctx);if(error)throw error;
-    if(!(data instanceof Blob)||data.size>MAX||(expectedSize!=null&&data.size!==expectedSize)||await sha(data)!==hash)throw Error('Bestand niet compleet of controlewaarde onjuist.');
+    if(!(data instanceof Blob)||data.size>MAX||(expectedSize!=null&&data.size!==expectedSize)||await sha(data)!==hash)throw Error(NE.t("Bestand niet compleet of controlewaarde onjuist."));
     check(ctx);return data;
   }
   async function upload(ctx,hash,blob,known){
     check(ctx);if(known.has(hash))return;
-    if(blob.size>MAX)throw Error('Bestand groter dan 50 MB; blijft lokaal.');
+    if(blob.size>MAX)throw Error(NE.t("Bestand groter dan 50 MB; blijft lokaal."));
     const {error}=await ctx.client.storage.from(BUCKET).upload(path(ctx,hash),new Blob([blob],{type:'application/octet-stream'}),{contentType:'application/octet-stream',upsert:false,cacheControl:'0'});
     check(ctx);
     if(error){
@@ -126,7 +126,7 @@
     for(const h of [...x.highlights,...(x.originalHighlights||[])]){
       for(const [kind,id] of [['photo',h.photoId],['audio',h.audioId]]){
         if(!id)continue;
-        if(!MEDIAID.test(id))throw Error('Ongeldige mediaverwijzing.');
+        if(!MEDIAID.test(id))throw Error(NE.t("Ongeldige mediaverwijzing."));
         refs.set(kind+':'+id,{kind,id});
       }
     }
@@ -134,7 +134,7 @@
   }
   function isManifest(p){return p&&p.format===FORMAT&&typeof p.deleted==='boolean'&&(p.deleted||HASH.test(p.hash)&&Number.isSafeInteger(p.size)&&p.size>=0&&p.size<=MAX&&Array.isArray(p.media)&&p.media.length<=10000&&p.media.every(m=>m&&['photo','audio'].includes(m.kind)&&MEDIAID.test(m.id)&&HASH.test(m.hash)&&Number.isSafeInteger(m.size)&&m.size>=0&&m.size<=MAX&&typeof m.type==='string'&&m.type.length<=200));}
   function checkedRow(row,ctx){
-    if(row.owner_id!==ctx.uid||!Number.isSafeInteger(Number(row.legacy_id))||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<1||!isManifest(row.payload))throw Error('Onbekende cloudversie; er is niets overschreven.');
+    if(row.owner_id!==ctx.uid||!Number.isSafeInteger(Number(row.legacy_id))||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<1||!isManifest(row.payload))throw Error(NE.t("Onbekende cloudversie; er is niets overschreven."));
     return {...row,legacy_id:Number(row.legacy_id),revision:Number(row.revision)};
   }
   async function fetchRows(ctx){
@@ -184,13 +184,13 @@
   async function pull(ctx,b,row){
     const p=row.payload;if(p.deleted)return adopt(ctx,b,row,null,true);
     const blob=await download(ctx,p.hash,p.size);const x=JSON.parse(await blob.text());
-    if(x.id!==b.id||!x.end)throw Error('Cloudbeleving heeft een onjuiste identiteit.');
+    if(x.id!==b.id||!x.end)throw Error(NE.t("Cloudbeleving heeft een onjuiste identiteit."));
     hooks.validate(x);
     const refs=mediaRefs(x),descs=new Map(p.media.map(m=>[m.kind+':'+m.id,m]));
-    if(refs.length!==p.media.length||refs.some(m=>!descs.has(m.kind+':'+m.id)))throw Error('Cloudbeleving heeft onvolledige media.');
+    if(refs.length!==p.media.length||refs.some(m=>!descs.has(m.kind+':'+m.id)))throw Error(NE.t("Cloudbeleving heeft onvolledige media."));
     for(const ref of refs){
       check(ctx);const m=descs.get(ref.kind+':'+ref.id),old=await hooks.readMedia(m.kind,m.id);
-      if(old){if(old.size!==m.size||await sha(old)!==m.hash)throw Error('Een lokaal mediabestand heeft een andere inhoud; niets overschreven.');}
+      if(old){if(old.size!==m.size||await sha(old)!==m.hash)throw Error(NE.t("Een lokaal mediabestand heeft een andere inhoud; niets overschreven."));}
       else{
         const data=await download(ctx,m.hash,m.size);
         check(ctx);
@@ -203,15 +203,15 @@
     const x=b.x?JSON.parse(b.x):null;
     let payload={format:FORMAT,deleted:true,place:x?.place||link(b.id)?.place||remote?.payload?.place||'',start:x?.start||link(b.id)?.start||remote?.payload?.start||null};
     if(!deleted){
-      if(!x?.end)throw Error('Beleving is niet afgerond.');
+      if(!x?.end)throw Error(NE.t("Beleving is niet afgerond."));
       hooks.validate(x);
       const known=new Set(remote&&!remote.payload.deleted?[remote.payload.hash,...remote.payload.media.map(m=>m.hash)]:[]);
-      const rb=recordBlob(x),hash=await sha(rb);if(rb.size>MAX)throw Error('Beleving groter dan 50 MB; blijft lokaal.');
+      const rb=recordBlob(x),hash=await sha(rb);if(rb.size>MAX)throw Error(NE.t("Beleving groter dan 50 MB; blijft lokaal."));
       const media=[];
       for(const ref of mediaRefs(x)){
         check(ctx);const blob=await hooks.readMedia(ref.kind,ref.id);
-        if(!(blob instanceof Blob))throw Error('Een origineel mediabestand ontbreekt op dit apparaat. Deze beleving is niet geüpload.');
-        if(blob.size>MAX)throw Error('Een mediabestand is groter dan 50 MB; beleving blijft lokaal.');
+        if(!(blob instanceof Blob))throw Error(NE.t("Een origineel mediabestand ontbreekt op dit apparaat. Deze beleving is niet geüpload."));
+        if(blob.size>MAX)throw Error(NE.t("Een mediabestand is groter dan 50 MB; beleving blijft lokaal."));
         const mh=await sha(blob);
         await upload(ctx,mh,blob,known);media.push({...ref,hash:mh,size:blob.size,type:blob.type||'application/octet-stream'});
       }
@@ -226,17 +226,17 @@
       result=await ctx.client.from('nature_experiences').insert({owner_id:ctx.uid,legacy_id:b.id,payload}).select('legacy_id,owner_id,revision,payload,updated_at').single();
     }
     check(ctx);
-    if(result.error||!result.data){if(result.error?.code==='23505'||!result.data&&!result.error)throw Error('Een ander apparaat heeft deze beleving gewijzigd. Synchroniseer opnieuw.');throw result.error;}
+    if(result.error||!result.data){if(result.error?.code==='23505'||!result.data&&!result.error)throw Error(NE.t("Een ander apparaat heeft deze beleving gewijzigd. Synchroniseer opnieuw."));throw result.error;}
     const row=checkedRow(result.data,ctx);await adopt(ctx,b,row,null,deleted);
   }
   function addConflict(b,row){
     const x=b.x?JSON.parse(b.x):null,l=b.l?JSON.parse(b.l):null;
-    conflicts.push({id:b.id,basis:b,row,title:x?.place||l?.place||row?.payload?.place||'Beleving',local:x?{start:x.start,end:x.end,count:x.highlights.length,place:x.place}:null,remote:row?.payload||null});
+    conflicts.push({id:b.id,basis:b,row,title:x?.place||l?.place||row?.payload?.place||NE.t("Beleving"),local:x?{start:x.start,end:x.end,count:x.highlights.length,place:x.place}:null,remote:row?.payload||null});
   }
   async function process(ctx,id,row){
     const b=basis(id),x=b.x?JSON.parse(b.x):null,l=b.l?JSON.parse(b.l):null;
     if(x&&!x.end)return;
-    if(l&&l.owner!==ctx.uid){if(row)throw Error('Een lokale beleving is al van een ander account; niet gekoppeld.');return;}
+    if(l&&l.owner!==ctx.uid){if(row)throw Error(NE.t("Een lokale beleving is al van een ander account; niet gekoppeld."));return;}
     if(x&&!l){return;} // Deferred or intentionally local data are never uploaded automatically.
     const hash=x?await sha(new Blob([b.x],{type:'application/octet-stream'})):null;
     check(ctx);if(!still(b,hooks.data()))throw paused();
@@ -252,8 +252,8 @@
     }
   }
   function safeMessage(e){
-    const t=String(e?.message||'Onbekende fout').replace(/[\r\n]/g,' ').slice(0,160);
-    return /quota|insufficient|storage limit|exceed|402|413/i.test(t)?'Cloudopslag of bestandsgrootte is beperkt; gegevens blijven lokaal.':t;
+    const t=String(e?.message||NE.t("Onbekende fout")).replace(/[\r\n]/g,' ').slice(0,160);
+    return /quota|insufficient|storage limit|exceed|402|413/i.test(t)?NE.t("Cloudopslag of bestandsgrootte is beperkt; gegevens blijven lokaal."):t;
   }
   async function prepareAutomatic(ctx){
     const current=hooks.data(),s=state(current),plan=automaticPlan(current,ctx.uid);
@@ -271,27 +271,27 @@
   }
   async function run(){
     if(running||!hooks||!uid||!hooks.safe()||document.hidden)return;
-    const ctx=context();running=true;conflicts=[];problemCount=0;status='Synchroniseren…';paint();
+    const ctx=context();running=true;conflicts=[];problemCount=0;status=NE.t("Synchroniseren…");paint();
     let errors=[];
     try{
       await prepareAutomatic(ctx);
       if(ctx.generation!==generation||ctx.uid!==uid)throw paused();
-      if(!navigator.onLine){status='Offline · lokaal opgeslagen.';return;}
+      if(!navigator.onLine){status=NE.t("Offline · lokaal opgeslagen.");return;}
       const rows=await fetchRows(ctx),byId=new Map(rows.map(r=>[r.legacy_id,r]));
       const ids=new Set([...Object.entries(state().links).filter(([,l])=>l.owner===uid).map(([id])=>Number(id)),...rows.map(r=>r.legacy_id)]);
       for(const id of ids){
         check(ctx);
-        try{await process(ctx,id,byId.get(id)||null);}catch(e){if(e.paused)throw e;errors.push((item(id)?.place||byId.get(id)?.payload?.place||'Beleving')+': '+safeMessage(e));}
+        try{await process(ctx,id,byId.get(id)||null);}catch(e){if(e.paused)throw e;errors.push((item(id)?.place||byId.get(id)?.payload?.place||NE.t("Beleving"))+': '+safeMessage(e));}
       }
       check(ctx);problemCount=errors.length;last=Date.now();
-      status=errors.length?'Niet alles gesynchroniseerd. '+errors.length+' beleving(en) vragen aandacht. '+errors.slice(0,3).join(' · '):conflicts.length?'Er zijn verschillende versies gevonden. Kies welke versie je wilt bewaren.':'Synchronisatie afgerond.';
-    }catch(e){if(ctx.generation===generation){status=e.paused?'Synchronisatie gepauzeerd; lokaal opgeslagen.':'Niet gesynchroniseerd: '+safeMessage(e);problemCount=e.paused?0:1;}}
+      status=errors.length?`${NE.t("Niet alles gesynchroniseerd.")} `+errors.length+` ${NE.t("beleving(en) vragen aandacht.")} `+errors.slice(0,3).join(' · '):conflicts.length?NE.t("Er zijn verschillende versies gevonden. Kies welke versie je wilt bewaren."):NE.t("Synchronisatie afgerond.");
+    }catch(e){if(ctx.generation===generation){status=e.paused?NE.t("Synchronisatie gepauzeerd; lokaal opgeslagen."):`${NE.t("Niet gesynchroniseerd:")} `+safeMessage(e);problemCount=e.paused?0:1;}}
     finally{running=false;hooks.refresh?.();paint();}
   }
   async function enable(add){
     if(running||!uid||!hooks.safe())return;
     const count=unlinked().length;
-    if(add&&count&&!confirm(count+' lokale beleving(en) toevoegen aan dit account? De route, gevoelens, foto’s en geluiden worden privé in je account bewaard.'))return;
+    if(add&&count&&!confirm(count+` ${NE.t("lokale beleving(en) toevoegen aan dit account? De route, gevoelens, foto’s en geluiden worden privé in je account bewaard.")}`))return;
     const ctx=context();
     try{
       const ok=await hooks.commit(db=>{
@@ -299,56 +299,56 @@
         return {next:withState(db,s=>{s.enabled[ctx.uid]=true;s.lastAccount=ctx.uid;for(const x of db.items)if(x.end&&!s.links[x.id]){if(add){s.links[x.id]={owner:ctx.uid,rev:null,hash:null};delete s.deferred[x.id];}else{s.deferred[x.id]='local';}}}),id:-1,changed:false};
       });
       if(!ok)return;
-      status=add?'Lokale belevingen gekoppeld.':'Niet-gekoppelde belevingen blijven lokaal.';paint();schedule(100);
-    }catch(e){status='Niet opgeslagen: '+safeMessage(e);paint();}
+      status=add?NE.t("Lokale belevingen gekoppeld."):NE.t("Niet-gekoppelde belevingen blijven lokaal.");paint();schedule(100);
+    }catch(e){status=`${NE.t("Niet opgeslagen:")} `+safeMessage(e);paint();}
   }
   async function resolve(id,which){
     if(running||!uid||!enabled()||!hooks.safe())return;
     const c=conflicts.find(v=>v.id===id);if(!c)return;
-    const prompt=which==='local'?(c.local?'Deze lokale versie in je account bewaren? De cloudversie wordt vervangen.':'De beleving ook uit je account verwijderen?'):(c.remote?.deleted?'De verwijdering vanuit je account overnemen op dit apparaat?':'De cloudversie ophalen en de eventuele lokale versie vervangen?');
-    if(!confirm(prompt+' Maak eerst een back-up als je beide versies wilt bewaren.'))return;
-    const ctx=context();running=true;status='Gekozen versie verwerken…';paint();
+    const prompt=which==='local'?(c.local?NE.t("Deze lokale versie in je account bewaren? De cloudversie wordt vervangen."):NE.t("De beleving ook uit je account verwijderen?")):(c.remote?.deleted?NE.t("De verwijdering vanuit je account overnemen op dit apparaat?"):NE.t("De cloudversie ophalen en de eventuele lokale versie vervangen?"));
+    if(!confirm(prompt+` ${NE.t("Maak eerst een back-up als je beide versies wilt bewaren.")}`))return;
+    const ctx=context();running=true;status=NE.t("Gekozen versie verwerken…");paint();
     try{
       const b=basis(id),r=await freshRow(ctx,id);
-      if(b.x!==c.basis.x||b.l!==c.basis.l||r?.revision!==c.row?.revision){status='De gegevens zijn inmiddels gewijzigd. Synchroniseer opnieuw.';return;}
+      if(b.x!==c.basis.x||b.l!==c.basis.l||r?.revision!==c.row?.revision){status=NE.t("De gegevens zijn inmiddels gewijzigd. Synchroniseer opnieuw.");return;}
       if(which==='local'){await push(ctx,b,r,!b.x);}
       else if(r){await pull(ctx,b,r);}
-      else{throw Error('De cloudversie bestaat niet meer.');}
-      conflicts=conflicts.filter(v=>v.id!==id);status='Gekozen versie opgeslagen.';requested=true;
-    }catch(e){status='Niet verwerkt: '+safeMessage(e);}
+      else{throw Error(NE.t("De cloudversie bestaat niet meer."));}
+      conflicts=conflicts.filter(v=>v.id!==id);status=NE.t("Gekozen versie opgeslagen.");requested=true;
+    }catch(e){status=`${NE.t("Niet verwerkt:")} `+safeMessage(e);}
     finally{running=false;hooks.refresh?.();paint();if(requested){requested=false;schedule(250);}}
   }
   async function preview(id){
     if(running||!uid||!hooks.safe())return;
     const c=conflicts.find(v=>v.id===id);if(!c?.row||c.row.payload.deleted)return;
-    const ctx=context();running=true;status='Cloudversie ophalen om te vergelijken…';paint();
+    const ctx=context();running=true;status=NE.t("Cloudversie ophalen om te vergelijken…");paint();
     try{
       const latest=await freshRow(ctx,id);
-      if(!latest||latest.revision!==c.row.revision)throw Error('Cloudversie is inmiddels gewijzigd. Synchroniseer opnieuw.');
+      if(!latest||latest.revision!==c.row.revision)throw Error(NE.t("Cloudversie is inmiddels gewijzigd. Synchroniseer opnieuw."));
       const x=JSON.parse(await (await download(ctx,latest.payload.hash,latest.payload.size)).text());
-      hooks.validate(x);if(x.id!==id)throw Error('Ongeldige cloudversie.');
-      c.preview=x;status='Vergelijk de inhoud; er is niets gewijzigd.';
-    }catch(e){status='Niet opgehaald: '+safeMessage(e);}
+      hooks.validate(x);if(x.id!==id)throw Error(NE.t("Ongeldige cloudversie."));
+      c.preview=x;status=NE.t("Vergelijk de inhoud; er is niets gewijzigd.");
+    }catch(e){status=`${NE.t("Niet opgehaald:")} `+safeMessage(e);}
     finally{running=false;paint();}
   }
   function comparison(x){
-    if(!x)return '<p>Niet aanwezig</p>';
-    const fields=[['Start',dateTime(x.start)],['Einde',dateTime(x.end)],['Activiteit',x.activity],['Met wie',x.company],['Reden',x.reason],['Context',x.context],['Hoop vooraf',x.expect],['Gevoel vooraf',x.before],['Gevoel achteraf',x.after],['Waardering',x.rating],['Pluspunten',x.positive],['Minpunten',x.negative],['Wat gebracht',x.result],['Terugblik',x.review?.memory],['GPS-punten',x.route?.length]];
-    return fields.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([label,v])=>'<p><b>'+esc(label)+':</b> '+esc(v)+'</p>').join('')+'<b>Hoogtepunten</b>'+x.highlights.map(h=>'<div class="sync-preview-highlight">'+(h.photo?'<img alt="Hoogtepunt" src="'+esc(h.photo)+'">':'')+'<p>'+esc(h.note||h.type||'Hoogtepunt')+(h.audioId?' · Geluid':'')+'</p></div>').join('');
+    if(!x)return `<p>${NE.t("Niet aanwezig")}</p>`;
+    const fields=[['Start',dateTime(x.start)],[NE.t("Einde"),dateTime(x.end)],[NE.t("Activiteit"),NE.choice('activity',x.activity)],[NE.t("Met wie"),NE.choice('company',x.company)],[NE.t("Reden"),NE.choice('reason',x.reason)],['Context',x.context],[NE.t("Hoop vooraf"),x.expect],[NE.t("Gevoel vooraf"),x.before],[NE.t("Gevoel achteraf"),x.after],[NE.t("Waardering"),x.rating],[NE.t("Pluspunten"),x.positive],[NE.t("Minpunten"),x.negative],[NE.t("Wat gebracht"),x.result],[NE.t("Terugblik"),x.review?.memory],[NE.t("GPS-punten"),x.route?.length]];
+    return fields.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([label,v])=>'<p><b>'+esc(label)+':</b> '+esc(v)+'</p>').join('')+`<b>${NE.t("Hoogtepunten")}</b>`+x.highlights.map(h=>'<div class="sync-preview-highlight">'+(h.photo?`<img alt="${NE.t("Hoogtepunt")}" src="`+esc(h.photo)+'">':'')+'<p>'+esc(h.note||NE.choice("type",h.type)||NE.t("Hoogtepunt"))+(h.audioId?` ${NE.t("· Geluid")}`:'')+'</p></div>').join('');
   }
-  function dateTime(t){return Number.isFinite(t)?new Date(t).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}):'—'}
+  function dateTime(t){return Number.isFinite(t)?new Date(t).toLocaleString(NE.locale(),{dateStyle:'short',timeStyle:'short'}):'—'}
   function version(p,deleted=false){
-    if(!p||deleted)return 'Verwijderd / niet aanwezig';
+    if(!p||deleted)return NE.t("Verwijderd / niet aanwezig");
     const min=Number.isFinite(p.end)&&Number.isFinite(p.start)?Math.max(0,Math.round((p.end-p.start)/60000)):'—';
-    return esc(p.place||'Beleving')+'<br>'+esc(dateTime(p.start))+' · '+min+' min · '+esc(p.count??'—')+' hoogtepunten';
+    return esc(p.place||NE.t("Beleving"))+'<br>'+esc(dateTime(p.start))+' · '+min+' min · '+esc(p.count??'—')+` ${NE.t("hoogtepunten")}`;
   }
   function render(){
     if(!hooks?.isView())return;
-    if(!uid){hooks.show('<button class="back" onclick="NatureSync.home()">← Terug</button><h1>Synchronisatie</h1><section><p>Log eerst in bij je account. Zonder account blijft de app lokaal werken.</p></section>');return;}
+    if(!uid){hooks.show(`<button class="back" onclick="NatureSync.home()">${NE.t("← Terug")}</button><h1>${NE.t("Synchronisatie")}</h1><section><p>${NE.t("Log eerst in bij je account. Zonder account blijft de app lokaal werken.")}</p></section>`);return;}
     const n=unlinked().length,review=reviewItems().length,on=enabled(),foreign=hooks.data().items.filter(x=>link(x.id)&&link(x.id).owner!==uid).length;
     const btn=(label,fn)=>'<button class="wide alt" '+(running?'disabled ':'')+'onclick="'+fn+'">'+label+'</button>';
-    let detail=conflicts.map(c=>'<section class="sync-conflict"><h2>'+esc(c.title)+'</h2><p class="muted">Verschillende versies. Er is niets automatisch overschreven.</p><div class="grid"><div><b>Dit apparaat</b><p>'+version(c.local)+'</p></div><div><b>Mijn account</b><p>'+version(c.remote,c.remote?.deleted)+'</p></div></div>'+(c.row&&!c.remote?.deleted?(c.preview?'<details open><summary>Inhoud van beide versies</summary><div class="grid sync-comparison"><div>'+comparison(c.basis.x?JSON.parse(c.basis.x):null)+'</div><div>'+comparison(c.preview)+'</div></div></details>':btn('Vergelijk inhoud','NatureSync.preview('+c.id+')')):'')+btn(c.local?'Bewaar lokale versie':'Verwijder ook uit account','NatureSync.resolve('+c.id+',\'local\')')+(c.row?btn(c.remote?.deleted?'Neem verwijdering over':'Gebruik cloudversie','NatureSync.resolve('+c.id+',\'cloud\')'):'')+'</section>').join('');
-    hooks.show('<button class="back" onclick="NatureSync.home()">← Terug</button><h1>Synchronisatie</h1><section><h2>'+esc(summary())+'</h2><p class="muted">Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Geen gegevens worden openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.</p><p><b>'+linked().length+'</b> gekoppelde afgeronde beleving(en) · <b>'+n+'</b> nog niet gekoppeld.</p>'+(foreign?'<p class="muted">'+foreign+' beleving(en) horen bij een ander account en worden niet gekoppeld.</p>':'')+(review?'<p><b>'+review+' lokale beleving(en) vragen een keuze.</b> Bij een grotere historie, teruggezette back-up of wisseling van account wordt niet automatisch gekoppeld.</p>':'')+(n?btn('Koppel '+n+' lokale beleving(en)','NatureSync.enable(true)'):'')+(review?btn('Laat ongekoppelde belevingen lokaal','NatureSync.enable(false)'):'')+btn('Synchroniseer nu','NatureSync.run()')+'<p class="account-notice" role="status">'+esc(status||(!navigator.onLine?'Offline · gegevens blijven lokaal.':on?'Klaar voor automatische synchronisatie.':'Automatische synchronisatie start zodra de app beschikbaar is.'))+'</p></section>'+detail);
+    let detail=conflicts.map(c=>'<section class="sync-conflict"><h2>'+esc(c.title)+`</h2><p class="muted">${NE.t("Verschillende versies. Er is niets automatisch overschreven.")}</p><div class="grid"><div><b>${NE.t("Dit apparaat")}</b><p>`+version(c.local)+`</p></div><div><b>${NE.t("Mijn account")}</b><p>`+version(c.remote,c.remote?.deleted)+'</p></div></div>'+(c.row&&!c.remote?.deleted?(c.preview?`<details open><summary>${NE.t("Inhoud van beide versies")}</summary><div class="grid sync-comparison"><div>`+comparison(c.basis.x?JSON.parse(c.basis.x):null)+'</div><div>'+comparison(c.preview)+'</div></div></details>':btn(NE.t("Vergelijk inhoud"),'NatureSync.preview('+c.id+')')):'')+btn(c.local?NE.t("Bewaar lokale versie"):NE.t("Verwijder ook uit account"),'NatureSync.resolve('+c.id+',\'local\')')+(c.row?btn(c.remote?.deleted?NE.t("Neem verwijdering over"):NE.t("Gebruik cloudversie"),'NatureSync.resolve('+c.id+',\'cloud\')'):'')+'</section>').join('');
+    hooks.show(`<button class="back" onclick="NatureSync.home()">${NE.t("← Terug")}</button><h1>${NE.t("Synchronisatie")}</h1><section><h2>`+esc(summary())+`</h2><p class="muted">${NE.t("Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Geen gegevens worden openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.")}</p><p><b>`+linked().length+`</b> ${NE.t("gekoppelde afgeronde beleving(en) ·")} <b>`+n+`</b> ${NE.t("nog niet gekoppeld.")}</p>`+(foreign?'<p class="muted">'+foreign+` ${NE.t("beleving(en) horen bij een ander account en worden niet gekoppeld.")}</p>`:'')+(review?'<p><b>'+review+` ${NE.t("lokale beleving(en) vragen een keuze.")}</b> ${NE.t("Bij een grotere historie, teruggezette back-up of wisseling van account wordt niet automatisch gekoppeld.")}</p>`:'')+(n?btn(`${NE.t("Koppel")} `+n+` ${NE.t("lokale beleving(en)")}`,'NatureSync.enable(true)'):'')+(review?btn(NE.t("Laat ongekoppelde belevingen lokaal"),'NatureSync.enable(false)'):'')+btn(NE.t("Synchroniseer nu"),'NatureSync.run()')+'<p class="account-notice" role="status">'+esc(NE.current(status)||(!navigator.onLine?NE.t("Offline · gegevens blijven lokaal."):on?NE.t("Klaar voor automatische synchronisatie."):NE.t("Automatische synchronisatie start zodra de app beschikbaar is.")))+'</p></section>'+detail);
   }
   function paint(){updateHome();render();}
   function open(){if(!hooks||hooks.active())return;hooks.show('');render();schedule(500);}

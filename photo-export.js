@@ -7,14 +7,14 @@
   function dateText(ms,offset=0){let d=new Date(ms+offset*60000);return d.getUTCFullYear()+':'+pad(d.getUTCMonth()+1)+':'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())}
   function offsetText(n){return (n<0?'-':'+')+pad(Math.floor(Math.abs(n)/60))+':'+pad(Math.abs(n)%60)}
   function locateExif(bytes){
-    if(bytes[0]!==255||bytes[1]!==216)throw Error('Geen JPEG');
+    if(bytes[0]!==255||bytes[1]!==216)throw Error(NE.t("Geen JPEG"));
     let pos=2;
     while(pos+4<=bytes.length){
-      let start=pos;if(bytes[pos++]!==255)throw Error('Ongeldige JPEG-header');
+      let start=pos;if(bytes[pos++]!==255)throw Error(NE.t("Ongeldige JPEG-header"));
       while(bytes[pos]===255)pos++;
       let marker=bytes[pos++];if(marker===218||marker===217)break;if(marker===1||marker>=208&&marker<=215)continue;
       if(pos+2>bytes.length)break;
-      let len=bytes[pos]*256+bytes[pos+1],end=pos+len;if(len<2||end>bytes.length)throw Error('Ongeldig JPEG-segment');
+      let len=bytes[pos]*256+bytes[pos+1],end=pos+len;if(len<2||end>bytes.length)throw Error(NE.t("Ongeldig JPEG-segment"));
       if(marker===225&&len>=8&&bytes[pos+2]===69&&bytes[pos+3]===120&&bytes[pos+4]===105&&bytes[pos+5]===102&&bytes[pos+6]===0&&bytes[pos+7]===0)return {start,end,tiff:bytes.slice(pos+8,end)};
       pos=end;
     }
@@ -22,15 +22,15 @@
   }
   function tiffWriter(original,meta){
     let initial=original||Uint8Array.of(73,73,42,0,0,0,0,0);
-    if(initial.length<8)throw Error('Ongeldige EXIF');
+    if(initial.length<8)throw Error(NE.t("Ongeldige EXIF"));
     let le=initial[0]===73&&initial[1]===73,be=initial[0]===77&&initial[1]===77;
-    if(!le&&!be)throw Error('Ongeldige EXIF-bytevolgorde');
+    if(!le&&!be)throw Error(NE.t("Ongeldige EXIF-bytevolgorde"));
     let dv=new DataView(initial.buffer,initial.byteOffset,initial.byteLength),u16=o=>dv.getUint16(o,le),u32=o=>dv.getUint32(o,le);
-    if(u16(2)!==42)throw Error('Ongeldig TIFF-formaat');
+    if(u16(2)!==42)throw Error(NE.t("Ongeldig TIFF-formaat"));
     function readIFD(o){
       if(o===0)return {entries:[],next:0};
-      if(o<8||o+2>initial.length)throw Error('Ongeldige EXIF-directory');
-      let n=u16(o);if(n>4096||o+2+n*12+4>initial.length)throw Error('Ongeldige EXIF-directory');
+      if(o<8||o+2>initial.length)throw Error(NE.t("Ongeldige EXIF-directory"));
+      let n=u16(o);if(n>4096||o+2+n*12+4>initial.length)throw Error(NE.t("Ongeldige EXIF-directory"));
       let entries=[];for(let i=0;i<n;i++){let p=o+2+i*12;entries.push({tag:u16(p),type:u16(p+2),count:u32(p+4),raw:initial.slice(p,p+12),offset:p})}
       return {entries,next:u32(o+2+n*12)};
     }
@@ -59,7 +59,7 @@
       top.push(pointer(0x8825,writeIFD(gps,patch)));
     }
     let off=writeIFD(ifd0,top),result=Uint8Array.from(out);result.set(long(off),4);
-    if(result.length>65527)throw Error('EXIF-segment te groot');
+    if(result.length>65527)throw Error(NE.t("EXIF-segment te groot"));
     return {tiff:result,hasDate:hasDate||addDate,hasGPS:hasGPS||addGPS,addedDate:addDate,addedGPS:addGPS};
   }
   function embedJpeg(bytes,meta={}){
@@ -71,7 +71,7 @@
     if(!found&&bytes[2]===255&&bytes[3]===224&&bytes.length>=6){let size=bytes[4]*256+bytes[5];if(size>=2&&size+4<=bytes.length)begin=end=size+4}
     let joined=new Uint8Array(begin+segment.length+bytes.length-end);joined.set(bytes.slice(0,begin));joined.set(segment,begin);joined.set(bytes.slice(end),begin+segment.length);return {...r,bytes:joined};
   }
-  async function toJpeg(blob){let u=URL.createObjectURL(blob);try{let im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('Foto kon niet worden geopend'));im.src=u});let c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;let g=c.getContext('2d');if(!g)throw Error('Foto te groot voor verwerking');g.drawImage(im,0,0);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('Foto kon niet worden omgezet')),'image/jpeg',.95));}finally{URL.revokeObjectURL(u)}}
+  async function toJpeg(blob){let u=URL.createObjectURL(blob);try{let im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(NE.t("Foto kon niet worden geopend")));im.src=u});let c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;let g=c.getContext('2d');if(!g)throw Error(NE.t("Foto te groot voor verwerking"));g.drawImage(im,0,0);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error(NE.t("Foto kon niet worden omgezet"))),'image/jpeg',.95));}finally{URL.revokeObjectURL(u)}}
   async function prepare(blob,meta){let bytes=new Uint8Array(await blob.arrayBuffer()),converted=false,r;try{r=embedJpeg(bytes,meta)}catch(e){let jpeg=await toJpeg(blob);r=embedJpeg(new Uint8Array(await jpeg.arrayBuffer()),meta);converted=true}
     let name='Nature-'+(Number.isFinite(meta.time)?new Date(meta.time).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','-'):Date.now())+'.jpg';
     return {file:new File([r.bytes],name,{type:'image/jpeg',lastModified:Number.isFinite(meta.time)?meta.time:Date.now()}),converted,hasDate:r.hasDate,hasGPS:r.hasGPS,addedDate:r.addedDate,addedGPS:r.addedGPS};

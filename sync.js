@@ -7,6 +7,9 @@
   const HASH=/^[a-f0-9]{64}$/, UUID=/^[a-f0-9-]{36}$/, MEDIAID=/^[a-zA-Z0-9-]{1,100}$/;
   let hooks, client, uid=null, generation=0, running=false, timer, status='', last=null, conflicts=[], problemCount=0;
   let requested=false;
+  // Normal sign-in enables private sync. Older/ambiguous histories are held
+  // for one explicit choice, rather than automatically assigned to an account.
+  const REVIEW_LIMIT=5;
   const $=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone=v=>JSON.parse(JSON.stringify(v));
@@ -19,18 +22,32 @@
   const state=(db=hooks?.data())=>db?.syncState||{enabled:{},links:{}};
   const link=(id,db)=>state(db).links?.[String(id)]||null;
   const enabled=(id=uid,db)=>!!id&&state(db).enabled?.[id]===true;
-  const unlinked=()=>hooks?.data().items.filter(x=>x.end&&!link(x.id))||[];
+  const unlinked=(db=hooks?.data())=>db?.items.filter(x=>x.end&&!link(x.id,db))||[];
+  const reviewItems=()=>unlinked().filter(x=>state().deferred?.[x.id]==='review');
+  function automaticPlan(db,owner){
+    const s=state(db),fresh=unlinked(db).filter(x=>!s.deferred?.[x.id]);
+    const prior=s.lastAccount||((Object.keys(s.enabled||{}).filter(k=>s.enabled[k]).length===1)?Object.keys(s.enabled).find(k=>s.enabled[k]):null);
+    const switched=prior?prior!==owner:Object.keys(s.enabled||{}).some(k=>k!==owner&&s.enabled[k])||Object.values(s.links||{}).some(l=>l.owner!==owner);
+    // 0.8.0 could intentionally leave past items unlinked; its first upgrade
+    // must not silently override an unknown prior decision.
+    const uncertain=switched||(!s.lastAccount&&Object.values(s.enabled||{}).some(Boolean));
+    return {link:fresh.length<REVIEW_LIMIT&&!uncertain?fresh:[],review:fresh.length>=REVIEW_LIMIT||uncertain?fresh:[]};
+  }
+  function markRestored(db,ids){
+    if(!ids.length)return db;
+    return withState(db,s=>{for(const id of ids)if(!s.links[id])s.deferred[id]='review';});
+  }
   const linked=()=>hooks?.data().items.filter(x=>link(x.id)?.owner===uid&&x.end)||[];
   function withState(db,change) {
-    const s=clone(state(db));s.enabled??={};s.links??={};change(s);return {...db,syncState:s};
+    const s=clone(state(db));s.enabled??={};s.links??={};s.deferred??={};change(s);return {...db,syncState:s};
   }
   function markNew(db,id){
-    if(!enabled()||!uid)return db;
-    return withState(db,s=>{s.links[id]={owner:uid,rev:null,hash:null}});
+    if(!uid)return db;
+    return withState(db,s=>{s.links[id]={owner:uid,rev:null,hash:null};delete s.deferred[id];});
   }
   function markDelete(db,x){
     const l=link(x.id,db);
-    if(!l)return db;
+    if(!l)return state(db).deferred?.[x.id]?withState(db,s=>{delete s.deferred[x.id]}):db;
     return withState(db,s=>{s.links[x.id]={...l,pendingDelete:true,place:x.place,start:x.start}});
   }
   function deleteHint(id){return link(id)?' Deze beleving wordt ook uit het gekoppelde account verwijderd bij de volgende synchronisatie; bij verschillen wordt eerst om een keuze gevraagd.':''}
@@ -44,21 +61,24 @@
   }
   function summary(){
     if(!uid)return 'Niet ingelogd';
-    if(!enabled())return 'Synchronisatie instellen';
+    if(!enabled())return running?'Synchroniseren…':'Automatische synchronisatie voorbereiden';
     if(running)return 'Synchroniseren…';
     if(conflicts.length)return conflicts.length+' verschil(len) bekijken';
     if(problemCount||status.startsWith('Niet'))return 'Synchronisatie vraagt aandacht';
-    if(unlinked().length)return unlinked().length+' lokale beleving(en) koppelen';
+    if(reviewItems().length)return reviewItems().length+' lokale beleving(en) vragen een keuze';
     if(!navigator.onLine)return 'Offline · lokaal opgeslagen';
     return last?'Laatst gesynchroniseerd om '+new Date(last).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'Automatische synchronisatie aan';
   }
   function updateHome(){
-    const node=$('neSyncHome');
-    if(node){node.innerHTML=uid?'<section class="account-strip"><div><b>Synchronisatie</b><small>'+esc(summary())+'</small></div><button class="alt" onclick="NatureSync.open()">Open</button></section>':'';}
+    const attention=!!uid&&(conflicts.length||problemCount||status.startsWith('Niet')||reviewItems().length);
+    for(const id of ['neSyncHome','neSyncDashboard']){
+      const node=$(id);
+      if(node)node.innerHTML=attention?'<section class="account-strip sync-attention"><div><b>Synchronisatie</b><small>'+esc(summary())+'</small></div><button class="alt" onclick="NatureSync.open()">Bekijken</button></section>':'';
+    }
     const lab=$('neSyncAccountStatus');if(lab)lab.textContent=summary();
   }
   function schedule(delay=600){
-    if(!hooks||!uid||!enabled()||!navigator.onLine||document.hidden||!hooks.safe()||(hooks.isView()&&conflicts.length))return;
+    if(!hooks||!uid||document.hidden||!hooks.safe()||(hooks.isView()&&conflicts.length))return;
     if(running){return;}
     clearTimeout(timer);timer=setTimeout(()=>run(),delay);
   }
@@ -217,7 +237,7 @@
     const b=basis(id),x=b.x?JSON.parse(b.x):null,l=b.l?JSON.parse(b.l):null;
     if(x&&!x.end)return;
     if(l&&l.owner!==ctx.uid){if(row)throw Error('Een lokale beleving is al van een ander account; niet gekoppeld.');return;}
-    if(x&&!l){return;} // Unlinked data always require explicit opt-in.
+    if(x&&!l){return;} // Deferred or intentionally local data are never uploaded automatically.
     const hash=x?await sha(new Blob([b.x],{type:'application/octet-stream'})):null;
     check(ctx);if(!still(b,hooks.data()))throw paused();
     const action=choice(x,l,row,hash);
@@ -235,11 +255,28 @@
     const t=String(e?.message||'Onbekende fout').replace(/[\r\n]/g,' ').slice(0,160);
     return /quota|insufficient|storage limit|exceed|402|413/i.test(t)?'Cloudopslag of bestandsgrootte is beperkt; gegevens blijven lokaal.':t;
   }
+  async function prepareAutomatic(ctx){
+    const current=hooks.data(),s=state(current),plan=automaticPlan(current,ctx.uid);
+    if(enabled(ctx.uid,current)&&s.lastAccount===ctx.uid&&!plan.link.length&&!plan.review.length)return;
+    const ok=await hooks.commit(db=>{
+      if(ctx.uid!==uid||ctx.generation!==generation)return null;
+      const p=automaticPlan(db,ctx.uid);
+      return {next:withState(db,next=>{
+        next.enabled[ctx.uid]=true;next.lastAccount=ctx.uid;
+        for(const x of p.link){next.links[x.id]={owner:ctx.uid,rev:null,hash:null};delete next.deferred[x.id];}
+        for(const x of p.review)next.deferred[x.id]='review';
+      }),id:-1,changed:false};
+    });
+    if(!ok)throw paused();
+  }
   async function run(){
-    if(running||!hooks||!enabled()||!hooks.safe()||!navigator.onLine||document.hidden)return;
+    if(running||!hooks||!uid||!hooks.safe()||document.hidden)return;
     const ctx=context();running=true;conflicts=[];problemCount=0;status='Synchroniseren…';paint();
     let errors=[];
     try{
+      await prepareAutomatic(ctx);
+      if(ctx.generation!==generation||ctx.uid!==uid)throw paused();
+      if(!navigator.onLine){status='Offline · lokaal opgeslagen.';return;}
       const rows=await fetchRows(ctx),byId=new Map(rows.map(r=>[r.legacy_id,r]));
       const ids=new Set([...Object.entries(state().links).filter(([,l])=>l.owner===uid).map(([id])=>Number(id)),...rows.map(r=>r.legacy_id)]);
       for(const id of ids){
@@ -249,21 +286,20 @@
       check(ctx);problemCount=errors.length;last=Date.now();
       status=errors.length?'Niet alles gesynchroniseerd. '+errors.length+' beleving(en) vragen aandacht. '+errors.slice(0,3).join(' · '):conflicts.length?'Er zijn verschillende versies gevonden. Kies welke versie je wilt bewaren.':'Synchronisatie afgerond.';
     }catch(e){if(ctx.generation===generation){status=e.paused?'Synchronisatie gepauzeerd; lokaal opgeslagen.':'Niet gesynchroniseerd: '+safeMessage(e);problemCount=e.paused?0:1;}}
-    finally{running=false;paint();}
+    finally{running=false;hooks.refresh?.();paint();}
   }
   async function enable(add){
     if(running||!uid||!hooks.safe())return;
     const count=unlinked().length;
     if(add&&count&&!confirm(count+' lokale beleving(en) toevoegen aan dit account? De route, gevoelens, foto’s en geluiden worden privé in je account bewaard.'))return;
-    if(!enabled()&&!add&&!confirm('Synchronisatie inschakelen voor dit account? Nieuwe belevingen die je ingelogd maakt, worden privé aan je account toegevoegd.'))return;
     const ctx=context();
     try{
       const ok=await hooks.commit(db=>{
         if(ctx.generation!==generation||ctx.uid!==uid)return null;
-        return {next:withState(db,s=>{s.enabled[ctx.uid]=true;if(add)for(const x of db.items)if(x.end&&!s.links[x.id])s.links[x.id]={owner:ctx.uid,rev:null,hash:null};}),id:-1,changed:false};
+        return {next:withState(db,s=>{s.enabled[ctx.uid]=true;s.lastAccount=ctx.uid;for(const x of db.items)if(x.end&&!s.links[x.id]){if(add){s.links[x.id]={owner:ctx.uid,rev:null,hash:null};delete s.deferred[x.id];}else{s.deferred[x.id]='local';}}}),id:-1,changed:false};
       });
       if(!ok)return;
-      status='Synchronisatie ingeschakeld. Lokale gegevens zijn behouden.';paint();schedule(100);
+      status=add?'Lokale belevingen gekoppeld.':'Niet-gekoppelde belevingen blijven lokaal.';paint();schedule(100);
     }catch(e){status='Niet opgeslagen: '+safeMessage(e);paint();}
   }
   async function resolve(id,which){
@@ -280,7 +316,7 @@
       else{throw Error('De cloudversie bestaat niet meer.');}
       conflicts=conflicts.filter(v=>v.id!==id);status='Gekozen versie opgeslagen.';requested=true;
     }catch(e){status='Niet verwerkt: '+safeMessage(e);}
-    finally{running=false;paint();if(requested){requested=false;schedule(250);}}
+    finally{running=false;hooks.refresh?.();paint();if(requested){requested=false;schedule(250);}}
   }
   async function preview(id){
     if(running||!uid||!hooks.safe())return;
@@ -309,12 +345,12 @@
   function render(){
     if(!hooks?.isView())return;
     if(!uid){hooks.show('<button class="back" onclick="NatureSync.home()">← Terug</button><h1>Synchronisatie</h1><section><p>Log eerst in bij je account. Zonder account blijft de app lokaal werken.</p></section>');return;}
-    const n=unlinked().length,on=enabled(),foreign=hooks.data().items.filter(x=>link(x.id)&&link(x.id).owner!==uid).length;
+    const n=unlinked().length,review=reviewItems().length,on=enabled(),foreign=hooks.data().items.filter(x=>link(x.id)&&link(x.id).owner!==uid).length;
     const btn=(label,fn)=>'<button class="wide alt" '+(running?'disabled ':'')+'onclick="'+fn+'">'+label+'</button>';
     let detail=conflicts.map(c=>'<section class="sync-conflict"><h2>'+esc(c.title)+'</h2><p class="muted">Verschillende versies. Er is niets automatisch overschreven.</p><div class="grid"><div><b>Dit apparaat</b><p>'+version(c.local)+'</p></div><div><b>Mijn account</b><p>'+version(c.remote,c.remote?.deleted)+'</p></div></div>'+(c.row&&!c.remote?.deleted?(c.preview?'<details open><summary>Inhoud van beide versies</summary><div class="grid sync-comparison"><div>'+comparison(c.basis.x?JSON.parse(c.basis.x):null)+'</div><div>'+comparison(c.preview)+'</div></div></details>':btn('Vergelijk inhoud','NatureSync.preview('+c.id+')')):'')+btn(c.local?'Bewaar lokale versie':'Verwijder ook uit account','NatureSync.resolve('+c.id+',\'local\')')+(c.row?btn(c.remote?.deleted?'Neem verwijdering over':'Gebruik cloudversie','NatureSync.resolve('+c.id+',\'cloud\')'):'')+'</section>').join('');
-    hooks.show('<button class="back" onclick="NatureSync.home()">← Terug</button><h1>Synchronisatie</h1><section><h2>'+esc(on?summary():'Synchronisatie inschakelen')+'</h2><p class="muted">Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Geen gegevens worden openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.</p><p><b>'+linked().length+'</b> gekoppelde afgeronde beleving(en) · <b>'+n+'</b> nog niet gekoppeld.</p>'+(foreign?'<p class="muted">'+foreign+' beleving(en) horen bij een ander account en worden niet gekoppeld.</p>':'')+(n?btn((on?'Koppel ':'Start en koppel ')+n+' lokale beleving(en)','NatureSync.enable(true)'):'')+(!on?btn(n?'Inschakelen zonder lokale koppeling':'Synchronisatie inschakelen','NatureSync.enable(false)'):btn('Synchroniseer nu','NatureSync.run()'))+'<p class="account-notice" role="status">'+esc(status||(!navigator.onLine?'Offline · gegevens blijven lokaal.':on?'Klaar voor synchronisatie.':'Kies hoe je wilt beginnen.'))+'</p></section>'+detail);
+    hooks.show('<button class="back" onclick="NatureSync.home()">← Terug</button><h1>Synchronisatie</h1><section><h2>'+esc(summary())+'</h2><p class="muted">Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Geen gegevens worden openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.</p><p><b>'+linked().length+'</b> gekoppelde afgeronde beleving(en) · <b>'+n+'</b> nog niet gekoppeld.</p>'+(foreign?'<p class="muted">'+foreign+' beleving(en) horen bij een ander account en worden niet gekoppeld.</p>':'')+(review?'<p><b>'+review+' lokale beleving(en) vragen een keuze.</b> Bij een grotere historie, teruggezette back-up of wisseling van account wordt niet automatisch gekoppeld.</p>':'')+(n?btn('Koppel '+n+' lokale beleving(en)','NatureSync.enable(true)'):'')+(review?btn('Laat ongekoppelde belevingen lokaal','NatureSync.enable(false)'):'')+btn('Synchroniseer nu','NatureSync.run()')+'<p class="account-notice" role="status">'+esc(status||(!navigator.onLine?'Offline · gegevens blijven lokaal.':on?'Klaar voor automatische synchronisatie.':'Automatische synchronisatie start zodra de app beschikbaar is.'))+'</p></section>'+detail);
   }
   function paint(){updateHome();render();}
   function open(){if(!hooks||hooks.active())return;hooks.show('');render();schedule(500);}
-  window.NatureSync={configure,sessionChanged,summary,updateHome,markNew,markDelete,deleteHint,schedule,run,enable,resolve,preview,open,home:()=>hooks?.home(),/* deterministic planner for regression tests */choice};
+  window.NatureSync={configure,sessionChanged,summary,updateHome,markNew,markDelete,markRestored,deleteHint,schedule,run,enable,resolve,preview,open,home:()=>hooks?.home(),/* deterministic planner for regression tests */choice};
 })();

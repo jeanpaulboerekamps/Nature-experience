@@ -35,7 +35,7 @@
     return 'Dit is niet gelukt. Controleer je verbinding en probeer opnieuw.';
   }
   const back = '<button class="back" onclick="NatureAccount.home()">← Terug</button>';
-  const hints = '<p class="muted">Een account is niet verplicht. Je lokale belevingen blijven op dit apparaat, ook na uitloggen. Je kunt zelf kiezen om synchronisatie in te schakelen.</p>';
+  const hints = '<p class="muted">Een account is niet verplicht. Je lokale belevingen blijven op dit apparaat, ook na uitloggen. Na inloggen synchroniseren afgeronde belevingen automatisch privé met je account. Bij een grotere of onzekere lokale historie vragen we eerst of je die wilt koppelen.</p>';
   const noticeMarkup = '<p id="neAuthNotice" class="account-notice" role="status" hidden></p>';
   function render() {
     if (!hooks || !showing()) return;

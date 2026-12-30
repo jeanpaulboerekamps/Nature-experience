@@ -57,3 +57,7 @@ Test:
 6. Wachtwoord vergeten: vraag een nieuwe link aan; open die in dezelfde browser als de aanvraag. Als iOS de mail in Safari opent, vraag het herstel vanuit Safari aan en open de link daar. De app vraagt nooit naar je Supabase-beheerderswachtwoord of sleutel.
 
 De officiële Supabase JavaScript SDK is lokaal toegevoegd (MIT-licentie, zie supabase-LICENSE.txt). In cloud-config.js staat uitsluitend de publieke publishable key, nooit een beheerders-/service-role key. Belevingen worden in deze fase niet gesynchroniseerd. De app zal een mislukte accountactie niet als geslaagd melden.
+
+
+V0.7.1 – afgeronde beleving verwijderen
+Open Dashboard > Belevingen > de betreffende beleving en kies onderaan Verwijderen. Bevestig de naam en datum. Alleen de gekozen lokale beleving wordt definitief verwijderd; andere belevingen blijven behouden. Ongebruikte originele foto’s en geluidsopnamen worden pas na succesvolle verwijdering opgeruimd; bestanden waarnaar andere belevingen verwijzen blijven behouden. Bij een opslagfout blijft de beleving staan. Een nog actieve beleving moet eerst worden uitgecheckt. Er is nog geen synchronisatie met andere apparaten. Maak voor installatie een back-up en bewaar die van het apparaat met de juiste gegevens apart.

@@ -37,3 +37,23 @@ V0.6.6: onderste dashboardbalk in drie kolommen: links hoop vooraf en wat het he
 V0.6.7: Bewaar ook in Foto’s staat uitsluitend bij het bewerken van een opgeslagen hoogtepunt van een afgeronde beleving. Kies in het deelmenu Bewaar afbeelding; als delen niet beschikbaar is, download via Bestanden. Nieuwe foto’s worden waar mogelijk ook als origineel lokaal opgeslagen, naast de verkleinde kaartfoto. JPEG-bestanden krijgen ontbrekende opnamedatum en GPS uit het hoogtepunt of vastgelegde opnamemoment; bestaande bruikbare EXIF blijft behouden. Bij omzetting naar JPEG kan originele metadata verloren gaan. Als geen locatie bekend is, wordt geen GPS toegevoegd. Oude hoogtepunten hebben meestal alleen een verkleinde foto. Originele foto’s zitten in nieuwe JSON-back-ups; die kunnen aanzienlijk groter worden. Maak eerst een back-up en test de iOS-deelfunctie op het apparaat.
 
 V0.6.8: opslag per beleving in dezelfde IndexedDB. De oude gegevens worden bij de eerste succesvolle schrijfactie automatisch en in één transactie omgezet; bij mislukking blijven ze behouden. Maak voor de update een JSON-back-up, verwijder geen websitegegevens en gebruik na de omzetting niet zomaar oudere appversies (die lezen deze nieuwe indeling niet). Hoogtepunten worden eerst met de verkleinde foto opgeslagen; pas daarna wordt geprobeerd de originele foto apart te bewaren. Een fout bij het origineel kan een reeds opgeslagen hoogtepunt niet meer ongedaan maken. GPS-schrijfacties worden samengevoegd wanneer een eerdere opslag nog bezig is; alle gemeten punten blijven in de actieve route. Bij een opslagfout blijft de invoer zichtbaar en wordt de onderliggende fout getoond. Maak zo nodig via de actieve beleving een back-up. Back-ups bevatten de actieve beleving, maar de normale import voegt alleen afgeronde belevingen toe.
+
+
+V0.7.0 – fase 2b: optioneel account
+Het startscherm heeft onderaan een aparte knop Account. De app blijft zonder account bruikbaar, ook offline. Je bestaande lokale belevingen, foto's, GPS-tracks, gevoelswoorden en back-ups worden niet gewijzigd of geüpload. Uitloggen verwijdert geen belevingen. Deze versie koppelt alleen de identiteit en een optionele profielnaam aan Supabase; synchronisatie volgt pas in de volgende fase.
+
+Installatie: maak eerst een JSON-back-up van je belevingen. Pak de zip uit en upload alle bestanden naar de bestaande GitHub Pages-repository op dezelfde locatie als index.html. Vervang de oude bestanden (ook sw.js) door de nieuwe. Wacht op de groene Pages-deployment, sluit en heropen de app online en controleer V0.7.0 bovenaan. Verwijder geen websitegegevens.
+
+Eenmalig in Supabase: Authentication > URL Configuration. Site URL en toegestane Redirect URL moeten zijn:
+https://jeanpaulboerekamps.github.io/Nature-experience/
+Laat e-mailbevestiging aan staan. Voor deze test gebruikt Supabase standaard de e-mailservice voor leden van de Supabase-organisatie; voor externe testers is later een eigen SMTP-maildienst nodig.
+
+Test:
+1. Gebruik de app zonder account en controleer of de oude belevingen nog zichtbaar zijn.
+2. Open Account > Nieuw account aanmaken. Gebruik voor de test je eigen e-mailadres (het adres waarmee je Supabase gebruikt) en een wachtwoord van minimaal 8 tekens.
+3. Bevestig je e-mailadres via de mail. Ga terug naar de app en log in. Als de bevestigingslink in Safari opent in plaats van de geïnstalleerde PWA, log daarna handmatig in de PWA in.
+4. Sla een optionele profielnaam op. Kies Verbinding testen / profiel ophalen; de profielnaam en gebruikers-ID kunnen ook op de iPad worden opgehaald na inloggen met hetzelfde account.
+5. Log uit en controleer dat je lokale belevingen onveranderd zichtbaar blijven.
+6. Wachtwoord vergeten: vraag een nieuwe link aan; open die in dezelfde browser als de aanvraag. Als iOS de mail in Safari opent, vraag het herstel vanuit Safari aan en open de link daar. De app vraagt nooit naar je Supabase-beheerderswachtwoord of sleutel.
+
+De officiële Supabase JavaScript SDK is lokaal toegevoegd (MIT-licentie, zie supabase-LICENSE.txt). In cloud-config.js staat uitsluitend de publieke publishable key, nooit een beheerders-/service-role key. Belevingen worden in deze fase niet gesynchroniseerd. De app zal een mislukte accountactie niet als geslaagd melden.

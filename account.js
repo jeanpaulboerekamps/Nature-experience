@@ -13,7 +13,7 @@
   const validAvatar = v => typeof v==='string' && v.length<=160000 && v.startsWith('data:image/jpeg;base64,/9j/') && /^[A-Za-z0-9+/]*={0,2}$/.test(v.slice(23));
   function cleanProfile(row,uid){
     if(!row||row.user_id!==uid)return null;
-    return {user_id:uid,display_name:String(row.display_name||'').slice(0,100),bio:String(row.bio||'').slice(0,500),avatar_jpeg:validAvatar(row.avatar_jpeg)?row.avatar_jpeg:null};
+    return {user_id:uid,display_name:String(row.display_name||'').slice(0,100),bio:String(row.bio||'').slice(0,500),avatar_jpeg:validAvatar(row.avatar_jpeg)?row.avatar_jpeg:null,is_shared:row.is_shared===true,share_current:row.share_current!==false};
   }
   function cacheProfile(){
     try{
@@ -70,6 +70,7 @@
   }
   function message(error) {
     const code = error?.code;
+    if (code === '40001' || code === '23505') return NE.t("Je profiel is op een ander apparaat gewijzigd. Open Account opnieuw voordat je opslaat.");
     if (code === 'invalid_credentials') return NE.t("E-mailadres of wachtwoord is onjuist.");
     if (code === 'email_not_confirmed') return NE.t("Bevestig eerst je e-mailadres via de bevestigingsmail.");
     if (code === 'weak_password') return NE.t("Kies een sterker wachtwoord (minimaal 8 tekens).");
@@ -93,13 +94,15 @@
       return;
     }
     if (validSession() && !recovery) {
-      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profiel is voorlopig alleen voor jou zichtbaar.")+'</p>'+
+      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profielnaam, foto en Over mij zijn bedoeld om met andere ingelogde gebruikers te delen. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.")+'</p>'+
         '<p id="neProfileState" class="muted" role="status"></p><button class="wide alt" id="neRetryProfile" hidden>'+NE.t("Opnieuw proberen")+'</button>'+
         '<label for="neName">'+NE.t("Profielnaam (optioneel)")+'</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="'+NE.t("Jouw naam")+'">'+
         '<label for="neBio">'+NE.t("Over mij (optioneel)")+'</label><textarea id="neBio" maxlength="500" rows="4" placeholder="'+NE.t("Vertel iets over jezelf en je liefde voor de natuur…")+'"></textarea>'+
-        '<label for="neAvatarFile">'+NE.t("Profielfoto (optioneel)")+'</label><input type="file" id="neAvatarFile" accept="image/*"><button type="button" class="alt wide" id="neRemoveAvatar" hidden>'+NE.t("Profielfoto verwijderen")+'</button>'+
+        '<label id="neAvatarLabel">'+NE.t("Profielfoto (optioneel)")+'</label><div class="profile-photo-edit" aria-labelledby="neAvatarLabel">'+avatarHTML('neEditAvatar')+'<div class="profile-photo-actions"><input type="file" id="neAvatarFile" accept="image/*" hidden><button type="button" class="alt" id="neChooseAvatar">'+NE.t("Foto kiezen")+'</button><button type="button" class="alt" id="neRemoveAvatar" hidden>'+NE.t("Foto verwijderen")+'</button></div></div>'+
         '<small>'+NE.t("De foto wordt verkleind en zonder opnamegegevens opgeslagen.")+'</small>'+
+        '<label class="profile-sharing"><input type="checkbox" id="neShareProfile"><span>'+NE.t("Profiel delen met andere ingelogde gebruikers")+'</span></label><small id="neProfileVisibility"></small>'+
         '<button class="wide" id="neSaveName">'+NE.t("Profiel opslaan")+'</button>'+noticeMarkup+
+        '<details class="shared-profiles" id="neSharedProfiles"><summary>'+NE.t("Gedeelde profielen")+'</summary><div id="neSharedList" role="status"></div><button class="alt wide" id="neSharedMore" hidden>'+NE.t("Meer profielen")+'</button></details>'+
         '<hr class="profile-divider"><button class="wide alt" onclick="NatureSync.open()">'+NE.t("Extra handmatige synchronisatie")+'</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">'+NE.t("Uitloggen op dit apparaat")+'</button></section>');
       window.NatureSync?.updateHome?.();
       byId('neEmail').textContent = session.user.email || 'Account';
@@ -108,7 +111,10 @@
       byId('neSaveName').onclick = () => perform(saveProfile);
       byId('neRetryProfile').onclick = () => refreshProfile(true);
       byId('neAvatarFile').onchange=chooseAvatar;
-      byId('neRemoveAvatar').onclick=()=>{avatarDraft=null;byId('neAvatarFile').value='';showAvatar('neProfileAvatar',null);controls()};
+      byId('neChooseAvatar').onclick=()=>byId('neAvatarFile').click();
+      byId('neSharedProfiles').ontoggle=()=>{if(byId('neSharedProfiles')?.open)loadSharedProfiles(true)};
+      byId('neSharedMore').onclick=()=>loadSharedProfiles(false);
+      byId('neRemoveAvatar').onclick=()=>{avatarDraft=null;byId('neAvatarFile').value='';showAvatar('neEditAvatar',null);controls()};
       byId('neLogout').onclick = () => perform(async () => {
         const {error} = await client.auth.signOut({scope:'local'});
         if (error) throw error;
@@ -167,8 +173,9 @@
     document.querySelectorAll('#app button:not(.back), #neAuthForm input').forEach(el => {el.disabled = busy;});
     if(byId('neName')){
       const disabled=busy||photoBusy||profileLoading||!profileKnown;
-      for(const id of ['neName','neBio','neAvatarFile','neRemoveAvatar','neSaveName'])if(byId(id))byId(id).disabled=disabled;
+      for(const id of ['neName','neBio','neAvatarFile','neChooseAvatar','neRemoveAvatar','neShareProfile','neSaveName'])if(byId(id))byId(id).disabled=disabled;
       byId('neRemoveAvatar').hidden=!avatarDraft;
+      byId('neChooseAvatar').textContent=NE.t(avatarDraft?'Foto wijzigen':'Foto kiezen');
       byId('neRetryProfile').hidden=!profileFailed;
       byId('neRetryProfile').disabled=busy||profileLoading;
       const status=byId('neProfileState');
@@ -188,7 +195,9 @@
     byId('neName').value=profile?.display_name||'';
     byId('neBio').value=profile?.bio||'';
     avatarDraft=profile?.avatar_jpeg||null;
-    showAvatar('neProfileAvatar',avatarDraft);
+    showAvatar('neProfileAvatar',avatarDraft);showAvatar('neEditAvatar',avatarDraft);
+    byId('neShareProfile').checked=profile?.is_shared===true;
+    byId('neProfileVisibility').textContent=NE.t(profile?.is_shared?(profile.share_current?'Je profiel is gedeeld.':'Een eerdere versie van je profiel is gedeeld. Sla opnieuw op om deze bij te werken.'):'Je profiel is nog niet gedeeld.');
     controls();
   }
   async function refreshProfile(force=false){
@@ -196,10 +205,11 @@
     const uid=session.user.id,epoch=profileEpoch;
     profileLoading=true;profileFailed=false;controls();
     try{
-      const result=await client.from('nature_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle();
-      if(result.error)throw result.error;
+      const [result,shared]=await Promise.all([client.from('nature_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle(),client.from('nature_shared_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle()]);
+      if(result.error||shared.error)throw result.error||shared.error;
       if(epoch!==profileEpoch||session?.user?.id!==uid)return;
-      profile=cleanProfile(result.data,uid);profileKnown=true;cacheProfile();updateHome();
+      const own=cleanProfile(result.data,uid),published=cleanProfile(shared.data,uid);
+      profile=own?{...own,is_shared:!!published,share_current:!published||['display_name','bio','avatar_jpeg'].every(k=>own[k]===published[k])}:null;profileKnown=true;cacheProfile();updateHome();
       populateProfile();
     }catch(e){
       if(epoch===profileEpoch){profileFailed=true;profileKnown=false;}
@@ -224,7 +234,7 @@
       if(!validAvatar(value))value=canvas.toDataURL('image/jpeg',.55);
       if(!validAvatar(value))throw Error('Invalid avatar');
       if(epoch!==profileEpoch||session?.user?.id!==uid||byId('neAvatarFile')!==el)return;
-      avatarDraft=value;showAvatar('neProfileAvatar',value);feedback('');
+      avatarDraft=value;showAvatar('neEditAvatar',value);feedback('');
     }catch(e){
       if(epoch===profileEpoch&&byId('neAvatarFile')===el)feedback(NE.t("Deze foto kon niet worden verwerkt. Kies een andere afbeelding."));
     }finally{
@@ -236,18 +246,46 @@
     if(!profileKnown||photoBusy||profileLoading)return;
     const uid=session?.user?.id,epoch=profileEpoch;
     const draft={display_name:byId('neName').value.trim().slice(0,100),bio:byId('neBio').value.trim().slice(0,500),avatar_jpeg:avatarDraft};
-    const base=profile||{display_name:'',bio:'',avatar_jpeg:null};
-    const patch=Object.fromEntries(Object.entries(draft).filter(([k,v])=>v!==base[k]));
-    if(profile&&!Object.keys(patch).length){feedback(NE.t("Profiel opgeslagen."));return;}
+    const share=byId('neShareProfile').checked;
+    if(share&&!profile?.is_shared&&!confirm(NE.t("Je profielnaam, foto en Over mij worden zichtbaar voor andere ingelogde gebruikers. Wil je dit profiel delen?"))) {feedback('');return;}
+    const base=profile?{display_name:profile.display_name,bio:profile.bio,avatar_jpeg:profile.avatar_jpeg,is_shared:profile.is_shared}:null;
     const {data,error}=await client.auth.getUser();
     if(error)throw error;
     if(!uid||data.user?.id!==uid||epoch!==profileEpoch||session?.user?.id!==uid)throw Error('Session changed');
-    const change=profile?await client.from('nature_profiles').update(patch).eq('user_id',uid).select(PROFILE_FIELDS).single()
-      :await client.from('nature_profiles').insert({user_id:uid,...draft}).select(PROFILE_FIELDS).single();
+    const change=await client.rpc('save_nature_profile_v084',{p_profile:draft,p_share:share,p_expected:base});
     if(change.error)throw change.error;
     if(epoch!==profileEpoch||session?.user?.id!==uid)return;
-    profile=cleanProfile(change.data,uid);profileKnown=true;cacheProfile();updateHome();populateProfile();
+    profile=cleanProfile(change.data,uid);if(!profile||profile.is_shared!==share)throw Error('Profile save not confirmed');profileKnown=true;cacheProfile();updateHome();populateProfile();
     feedback(NE.t("Profiel opgeslagen."));
+    if(byId('neSharedProfiles')?.open)loadSharedProfiles(true);
+  }
+  let sharedRequest=0;
+  async function loadSharedProfiles(reset){
+    const list=byId('neSharedList'),more=byId('neSharedMore'),details=byId('neSharedProfiles');
+    if(!list||!more||!details?.open||!validSession())return;
+    const token=++sharedRequest,epoch=profileEpoch,offset=reset?0:Number(list.dataset.offset||0);
+    if(reset){list.replaceChildren();list.dataset.offset='0';}
+    more.hidden=true;
+    const status=document.createElement('p');status.className='muted';status.textContent=NE.t("Profielen ophalen…");list.append(status);
+    try{
+      const {data,error}=await client.from('nature_shared_profiles').select(PROFILE_FIELDS).order('display_name').order('user_id').range(offset,offset+19);
+      if(error)throw error;
+      if(epoch!==profileEpoch||token!==sharedRequest||list!==byId('neSharedList'))return;
+      status.remove();
+      for(const row of data||[]){
+        const p=cleanProfile(row,row.user_id);if(!p)continue;
+        const item=document.createElement('div');item.className='shared-profile-row';
+        const avatar=document.createElement('span');avatar.className='profile-avatar profile-avatar-small';avatar.setAttribute('aria-hidden','true');
+        if(p.avatar_jpeg){const im=document.createElement('img');im.alt='';im.src=p.avatar_jpeg;avatar.append(im);}else avatar.textContent='🌿';
+        const copy=document.createElement('div'),name=document.createElement('b');name.textContent=p.display_name||NE.t("Naam niet ingevuld");copy.append(name);
+        if(p.bio){const bio=document.createElement('p');bio.textContent=p.bio;copy.append(bio);}
+        item.append(avatar,copy);list.append(item);
+      }
+      list.dataset.offset=String(offset+(data||[]).length);more.hidden=(data||[]).length<20;
+      if(offset===0&&!data?.length){status.textContent=NE.t("Er zijn nog geen gedeelde profielen.");list.append(status);}
+    }catch{
+      if(epoch===profileEpoch&&token===sharedRequest&&list===byId('neSharedList')){status.textContent=NE.t("Profielen konden niet worden opgehaald. Open dit overzicht opnieuw.");}
+    }
   }
   function open() {
     if (!hooks || hooks.isActive()) return;

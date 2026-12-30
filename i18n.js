@@ -552,7 +552,7 @@
   "Verwijder ook uit account": "Delete from account too",
   "Neem verwijdering over": "Apply deletion",
   "Gebruik cloudversie": "Use cloud version",
-  "Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Geen gegevens worden openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.": "Your experiences are always saved locally first. Sync makes completed experiences privately available on your other devices. No data is made public. Deleted or replaced cloud files remain in private storage in this test version.",
+  "Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Je belevingen worden niet openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.": "Your experiences are always saved locally first. Sync makes completed experiences privately available on your other devices. Your experiences are not made public. Deleted or replaced cloud files remain in private storage in this test version.",
   "gekoppelde afgeronde beleving(en) ·": "linked completed experience(s) ·",
   "nog niet gekoppeld.": "not linked yet.",
   "beleving(en) horen bij een ander account en worden niet gekoppeld.": "experience(s) belong to another account and will not be linked.",
@@ -574,7 +574,23 @@
   "Ongeldige EXIF-directory": "Invalid EXIF directory",
   "EXIF-segment te groot": "EXIF segment too large",
   "Foto te groot voor verwerking": "Photo too large to process",
-  "Foto kon niet worden omgezet": "Could not convert photo"
+  "Foto kon niet worden omgezet": "Could not convert photo",
+  "Je profielnaam, foto en Over mij zijn bedoeld om met andere ingelogde gebruikers te delen. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.": "Your profile name, photo and About me are intended to be shared with other signed-in users. Only enter what you want to share. Your email, experiences and feelings remain private.",
+  "Foto kiezen": "Choose photo",
+  "Foto wijzigen": "Change photo",
+  "Foto verwijderen": "Remove photo",
+  "Profiel delen met andere ingelogde gebruikers": "Share profile with other signed-in users",
+  "Je profiel is gedeeld.": "Your profile is shared.",
+  "Je profiel is nog niet gedeeld.": "Your profile is not shared yet.",
+  "Een eerdere versie van je profiel is gedeeld. Sla opnieuw op om deze bij te werken.": "An earlier version of your profile is shared. Save again to update it.",
+  "Je profielnaam, foto en Over mij worden zichtbaar voor andere ingelogde gebruikers. Wil je dit profiel delen?": "Your profile name, photo and About me will be visible to other signed-in users. Share this profile?",
+  "Je profiel is op een ander apparaat gewijzigd. Open Account opnieuw voordat je opslaat.": "Your profile has changed on another device. Reopen Account before saving.",
+  "Gedeelde profielen": "Shared profiles",
+  "Meer profielen": "More profiles",
+  "Profielen ophalen…": "Loading profiles…",
+  "Naam niet ingevuld": "No name provided",
+  "Er zijn nog geen gedeelde profielen.": "No shared profiles yet.",
+  "Profielen konden niet worden opgehaald. Open dit overzicht opnieuw.": "Could not load profiles. Reopen this list."
 };
   const key = 'nature-experience-language-v1';
   let preference = 'auto';

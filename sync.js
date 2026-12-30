@@ -37,6 +37,7 @@
     if(!ids.length)return db;
     return withState(db,s=>{for(const id of ids)if(!s.links[id])s.deferred[id]='review';});
   }
+  const personalItems=()=>{const data=hooks?.data();return (data?.items||[]).filter(x=>uid?link(x.id,data)?.owner===uid:!link(x.id,data));};
   const linked=()=>hooks?.data().items.filter(x=>link(x.id)?.owner===uid&&x.end)||[];
   function withState(db,change) {
     const s=clone(state(db));s.enabled??={};s.links??={};s.deferred??={};change(s);return {...db,syncState:s};
@@ -352,5 +353,5 @@
   }
   function paint(){updateHome();render();}
   function open(){if(!hooks||hooks.active())return;hooks.show('');render();schedule(500);}
-  window.NatureSync={configure,sessionChanged,summary,updateHome,markNew,markDelete,markRestored,deleteHint,schedule,run,enable,resolve,preview,open,home:()=>hooks?.home(),/* deterministic planner for regression tests */choice};
+  window.NatureSync={personalItems,configure,sessionChanged,summary,updateHome,markNew,markDelete,markRestored,deleteHint,schedule,run,enable,resolve,preview,open,home:()=>hooks?.home(),/* deterministic planner for regression tests */choice};
 })();

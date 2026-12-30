@@ -4,19 +4,64 @@
   let client, hooks, session = null, ready = false, available = false, recovery = false;
   let mode = 'login', notice = '', email = '', busy = false, profile = null;
   let callbackPending = false;
+  const PROFILE_FIELDS='user_id,display_name,bio,avatar_jpeg';
+  const PROFILE_CACHE='nature-experience-profile-v1';
+  let profileKnown=false, profileLoading=false, profileFailed=false, profileEpoch=0, avatarDraft=null, photoBusy=false, profileTimer=null;
   const byId = id => document.getElementById(id);
   const showing = () => hooks?.isAccount();
   const validSession = () => !!session?.user?.id;
-  const homeMarkup = () => `<section class="account-strip"><div><b>${NE.t("Mijn account")}</b><small id="neAccountStatus">${NE.t("Optioneel · lokaal gebruiken kan altijd.")}</small></div><button class="alt" onclick="NatureAccount.open()">Account</button></section>`;
+  const validAvatar = v => typeof v==='string' && v.length<=160000 && v.startsWith('data:image/jpeg;base64,/9j/') && /^[A-Za-z0-9+/]*={0,2}$/.test(v.slice(23));
+  function cleanProfile(row,uid){
+    if(!row||row.user_id!==uid)return null;
+    return {user_id:uid,display_name:String(row.display_name||'').slice(0,100),bio:String(row.bio||'').slice(0,500),avatar_jpeg:validAvatar(row.avatar_jpeg)?row.avatar_jpeg:null};
+  }
+  function cacheProfile(){
+    try{
+      if(validSession()&&profile) localStorage.setItem(PROFILE_CACHE,JSON.stringify(profile));
+      else localStorage.removeItem(PROFILE_CACHE);
+    }catch{}
+  }
+  function readProfileCache(uid){
+    try{
+      let cached=JSON.parse(localStorage.getItem(PROFILE_CACHE)||'null');
+      if(cached?.user_id===uid)return cleanProfile(cached,uid);
+      localStorage.removeItem(PROFILE_CACHE);
+    }catch{}
+    return null;
+  }
+  const avatarHTML=(id,small=false)=>'<span class="profile-avatar'+(small?' profile-avatar-small':'')+'" id="'+id+'" aria-hidden="true"><span>🌿</span><img hidden alt=""></span>';
+  function showAvatar(id,value){
+    const box=byId(id);if(!box)return;
+    const im=box.querySelector('img'),fallback=box.querySelector('span'),ok=validAvatar(value);
+    if(ok)im.src=value;else im.removeAttribute('src');
+    im.hidden=!ok;fallback.hidden=ok;
+  }
+  const homeMarkup = () => '<section class="account-strip"><div class="profile-identity">'+avatarHTML('neHomeAvatar',true)+'<div><b id="neHomeName">'+NE.t("Mijn account")+'</b><small id="neAccountStatus">'+NE.t("Optioneel · lokaal gebruiken kan altijd.")+'</small></div></div><button class="alt" onclick="NatureAccount.open()">Account</button></section>';
   function updateHome() {
-    const s = byId('neAccountStatus');
+    const s = byId('neAccountStatus'),name=byId('neHomeName');
+    if(name)name.textContent=validSession()&&profile?.display_name?profile.display_name:NE.t("Mijn account");
+    showAvatar('neHomeAvatar',validSession()?profile?.avatar_jpeg:null);
     if (s) s.textContent = validSession() ? NE.t("Ingelogd · belevingen worden eerst lokaal opgeslagen.") : NE.t("Optioneel · lokaal gebruiken kan altijd.");
   }
+  function requestProfile(force=false){
+    if(!validSession()||recovery||profileLoading||(!force&&profileKnown))return;
+    clearTimeout(profileTimer);
+    const epoch=profileEpoch;
+    // Do not call Supabase APIs from inside onAuthStateChange.
+    profileTimer=setTimeout(()=>{if(epoch===profileEpoch)refreshProfile(force)},0);
+  }
   function setSession(next) {
-    if (next?.user?.id !== session?.user?.id) profile = null;
+    const uid=next?.user?.id||null,old=session?.user?.id||null;
+    if(uid!==old){
+      profileEpoch++;clearTimeout(profileTimer);profileKnown=false;profileLoading=false;profileFailed=false;photoBusy=false;
+      profile=uid?readProfileCache(uid):null;avatarDraft=null;
+    }
     session = next || null;
+    if(!uid)cacheProfile();
     updateHome();
     window.NatureSync?.sessionChanged?.(client, session);
+    if(uid!==old&&showing()&&ready&&!busy)render();
+    if(uid&&!profileKnown)requestProfile();
   }
   function feedback(t) {
     notice = t || '';
@@ -48,15 +93,22 @@
       return;
     }
     if (validSession() && !recovery) {
-      hooks.show(back()+`<h1>${NE.t("Mijn account")}</h1><section><h2>${NE.t("Ingelogd")}</h2><p id="neEmail"></p><small>${NE.t("Gebruikers-ID")}</small><p class="account-id" id="neUserId"></p>`+hints()+
-        `<label for="neName">${NE.t("Profielnaam (optioneel)")}</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="${NE.t("Jouw naam")}"><button class="wide" id="neSaveName">${NE.t("Profielnaam opslaan")}</button><button class="wide alt" id="neTest">${NE.t("Verbinding testen / profiel ophalen")}</button>`+noticeMarkup+
-        `<button class="wide alt" onclick="NatureSync.open()">${NE.t("Synchronisatie")}</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">${NE.t("Uitloggen op dit apparaat")}</button></section>`);
+      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profiel is voorlopig alleen voor jou zichtbaar.")+'</p>'+
+        '<p id="neProfileState" class="muted" role="status"></p><button class="wide alt" id="neRetryProfile" hidden>'+NE.t("Opnieuw proberen")+'</button>'+
+        '<label for="neName">'+NE.t("Profielnaam (optioneel)")+'</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="'+NE.t("Jouw naam")+'">'+
+        '<label for="neBio">'+NE.t("Over mij (optioneel)")+'</label><textarea id="neBio" maxlength="500" rows="4" placeholder="'+NE.t("Vertel iets over jezelf en je liefde voor de natuur…")+'"></textarea>'+
+        '<label for="neAvatarFile">'+NE.t("Profielfoto (optioneel)")+'</label><input type="file" id="neAvatarFile" accept="image/*"><button type="button" class="alt wide" id="neRemoveAvatar" hidden>'+NE.t("Profielfoto verwijderen")+'</button>'+
+        '<small>'+NE.t("De foto wordt verkleind en zonder opnamegegevens opgeslagen.")+'</small>'+
+        '<button class="wide" id="neSaveName">'+NE.t("Profiel opslaan")+'</button>'+noticeMarkup+
+        '<hr class="profile-divider"><button class="wide alt" onclick="NatureSync.open()">'+NE.t("Extra handmatige synchronisatie")+'</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">'+NE.t("Uitloggen op dit apparaat")+'</button></section>');
       window.NatureSync?.updateHome?.();
       byId('neEmail').textContent = session.user.email || 'Account';
-      byId('neUserId').textContent = session.user.id;
-      byId('neName').value = profile?.display_name || '';
-      byId('neSaveName').onclick = () => perform(() => loadProfile(true));
-      byId('neTest').onclick = () => perform(() => loadProfile(false));
+      populateProfile();
+      if(!profileKnown&&!profileLoading&&!profileFailed)requestProfile();
+      byId('neSaveName').onclick = () => perform(saveProfile);
+      byId('neRetryProfile').onclick = () => refreshProfile(true);
+      byId('neAvatarFile').onchange=chooseAvatar;
+      byId('neRemoveAvatar').onclick=()=>{avatarDraft=null;byId('neAvatarFile').value='';showAvatar('neProfileAvatar',null);controls()};
       byId('neLogout').onclick = () => perform(async () => {
         const {error} = await client.auth.signOut({scope:'local'});
         if (error) throw error;
@@ -112,7 +164,17 @@
   }
   function controls() {
     if (!showing()) return;
-    document.querySelectorAll('#app button:not(.back), #neAuthForm input, #neName').forEach(el => {el.disabled = busy;});
+    document.querySelectorAll('#app button:not(.back), #neAuthForm input').forEach(el => {el.disabled = busy;});
+    if(byId('neName')){
+      const disabled=busy||photoBusy||profileLoading||!profileKnown;
+      for(const id of ['neName','neBio','neAvatarFile','neRemoveAvatar','neSaveName'])if(byId(id))byId(id).disabled=disabled;
+      byId('neRemoveAvatar').hidden=!avatarDraft;
+      byId('neRetryProfile').hidden=!profileFailed;
+      byId('neRetryProfile').disabled=busy||profileLoading;
+      const status=byId('neProfileState');
+      status.textContent=profileLoading||(!profileKnown&&!profileFailed)?NE.t("Profiel ophalen…"):profileFailed?NE.t("Profiel kon niet worden opgehaald. Probeer opnieuw wanneer je verbinding hebt."):photoBusy?NE.t("Profielfoto voorbereiden…"):'';
+      status.hidden=!status.textContent;
+    }
   }
   async function perform(fn) {
     if (busy || !available) return;
@@ -120,30 +182,81 @@
     try { await fn(); } catch(e) { feedback(message(e)); }
     finally { busy = false; controls(); }
   }
-  async function loadProfile(write) {
-    const uid = session?.user?.id;
-    const name = byId('neName')?.value.trim() || '';
-    const {data,error} = await client.auth.getUser();
-    if (error) throw error;
-    if (!uid || data.user?.id !== uid || session?.user?.id !== uid) throw new Error('Session changed');
-    const result = await client.from('nature_profiles').select('user_id,display_name').eq('user_id',uid).maybeSingle();
-    if (result.error) throw result.error;
-    if (session?.user?.id !== uid) throw new Error('Session changed');
-    let row = result.data;
-    if (write) {
-      const change = row ? await client.from('nature_profiles').update({display_name:name}).eq('user_id',uid).select('user_id,display_name').single()
-        : await client.from('nature_profiles').insert({user_id:uid,display_name:name}).select('user_id,display_name').single();
-      if (change.error) throw change.error;
-      row = change.data;
+  function populateProfile(){
+    if(!showing()||!byId('neName'))return;
+    byId('neProfileTitle').textContent=profile?.display_name||NE.t("Ingelogd");
+    byId('neName').value=profile?.display_name||'';
+    byId('neBio').value=profile?.bio||'';
+    avatarDraft=profile?.avatar_jpeg||null;
+    showAvatar('neProfileAvatar',avatarDraft);
+    controls();
+  }
+  async function refreshProfile(force=false){
+    if(!validSession()||recovery||profileLoading||(!force&&profileKnown))return;
+    const uid=session.user.id,epoch=profileEpoch;
+    profileLoading=true;profileFailed=false;controls();
+    try{
+      const result=await client.from('nature_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle();
+      if(result.error)throw result.error;
+      if(epoch!==profileEpoch||session?.user?.id!==uid)return;
+      profile=cleanProfile(result.data,uid);profileKnown=true;cacheProfile();updateHome();
+      populateProfile();
+    }catch(e){
+      if(epoch===profileEpoch){profileFailed=true;profileKnown=false;}
+    }finally{
+      if(epoch===profileEpoch){profileLoading=false;controls();}
     }
-    if (session?.user?.id !== uid) return;
-    profile = row;
-    if (byId('neName')) byId('neName').value = row?.display_name || '';
-    feedback(write ? NE.t("Profielnaam opgeslagen.") : row ? NE.t("Verbinding werkt. Je profiel is opgehaald.") : NE.t("Verbinding werkt. Er is nog geen profielnaam opgeslagen."));
+  }
+  async function chooseAvatar(){
+    const file=byId('neAvatarFile')?.files?.[0];if(!file||!profileKnown||busy||photoBusy)return;
+    const uid=session?.user?.id,epoch=profileEpoch,el=byId('neAvatarFile');
+    photoBusy=true;controls();
+    let url;
+    try{
+      if(file.size>30*1024*1024)throw Error('Large image');
+      url=URL.createObjectURL(file);
+      const im=new Image();
+      await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url;});
+      const sw=im.naturalWidth,sh=im.naturalHeight,side=Math.min(sw,sh);if(!side)throw Error('Invalid image');
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=Math.min(320,side);
+      const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,(sw-side)/2,(sh-side)/2,side,side,0,0,canvas.width,canvas.height);
+      let value=canvas.toDataURL('image/jpeg',.78);
+      if(!validAvatar(value))value=canvas.toDataURL('image/jpeg',.55);
+      if(!validAvatar(value))throw Error('Invalid avatar');
+      if(epoch!==profileEpoch||session?.user?.id!==uid||byId('neAvatarFile')!==el)return;
+      avatarDraft=value;showAvatar('neProfileAvatar',value);feedback('');
+    }catch(e){
+      if(epoch===profileEpoch&&byId('neAvatarFile')===el)feedback(NE.t("Deze foto kon niet worden verwerkt. Kies een andere afbeelding."));
+    }finally{
+      if(url)URL.revokeObjectURL(url);
+      if(epoch===profileEpoch){photoBusy=false;if(byId('neAvatarFile')===el)el.value='';controls();}
+    }
+  }
+  async function saveProfile(){
+    if(!profileKnown||photoBusy||profileLoading)return;
+    const uid=session?.user?.id,epoch=profileEpoch;
+    const draft={display_name:byId('neName').value.trim().slice(0,100),bio:byId('neBio').value.trim().slice(0,500),avatar_jpeg:avatarDraft};
+    const base=profile||{display_name:'',bio:'',avatar_jpeg:null};
+    const patch=Object.fromEntries(Object.entries(draft).filter(([k,v])=>v!==base[k]));
+    if(profile&&!Object.keys(patch).length){feedback(NE.t("Profiel opgeslagen."));return;}
+    const {data,error}=await client.auth.getUser();
+    if(error)throw error;
+    if(!uid||data.user?.id!==uid||epoch!==profileEpoch||session?.user?.id!==uid)throw Error('Session changed');
+    const change=profile?await client.from('nature_profiles').update(patch).eq('user_id',uid).select(PROFILE_FIELDS).single()
+      :await client.from('nature_profiles').insert({user_id:uid,...draft}).select(PROFILE_FIELDS).single();
+    if(change.error)throw change.error;
+    if(epoch!==profileEpoch||session?.user?.id!==uid)return;
+    profile=cleanProfile(change.data,uid);profileKnown=true;cacheProfile();updateHome();populateProfile();
+    feedback(NE.t("Profiel opgeslagen."));
   }
   function open() {
     if (!hooks || hooks.isActive()) return;
-    if (!showing()) hooks.show('');
+    const already=showing();
+    if (!already) hooks.show('');
+    if(!already&&validSession()&&!recovery&&!profileLoading){
+      // A fresh read before editing avoids overwriting a newer profile from another device.
+      profileKnown=false;profileFailed=false;requestProfile(true);
+    }
     render();
   }
   function setMode(next) {
@@ -192,5 +305,7 @@
       else if (showing()) render();
     }
   }
+  window.addEventListener('online',()=>{if(!showing()||!profileKnown)requestProfile(true)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!showing())requestProfile(true)});
   window.NatureAccount = {start,homeMarkup,updateHome,open,mode:setMode,home:()=>hooks?.home()};
 })();

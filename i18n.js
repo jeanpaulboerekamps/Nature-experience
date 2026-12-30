@@ -2,6 +2,21 @@
 (() => {
   'use strict';
   const en = {
+  "Je profiel is voorlopig alleen voor jou zichtbaar.":"For now, only you can see your profile.",
+  "Opnieuw proberen":"Try again",
+  "Over mij (optioneel)":"About me (optional)",
+  "Vertel iets over jezelf en je liefde voor de natuur…":"Tell us a little about yourself and your love of nature…",
+  "Profielfoto (optioneel)":"Profile photo (optional)",
+  "Profielfoto verwijderen":"Remove profile photo",
+  "De foto wordt verkleind en zonder opnamegegevens opgeslagen.":"The photo is resized and stored without capture metadata.",
+  "Profiel opslaan":"Save profile",
+  "Extra handmatige synchronisatie":"Additional manual sync",
+  "Profiel ophalen…":"Loading profile…",
+  "Profiel kon niet worden opgehaald. Probeer opnieuw wanneer je verbinding hebt.":"Could not load profile. Try again when you are connected.",
+  "Profielfoto voorbereiden…":"Preparing profile photo…",
+  "Deze foto kon niet worden verwerkt. Kies een andere afbeelding.":"This photo could not be processed. Choose another image.",
+  "Profiel opgeslagen.":"Profile saved.",
+
   "Database geblokkeerd": "Database blocked",
   "Opslag lezen afgebroken": "Reading storage was interrupted",
   "Onbekende opslagindeling": "Unknown storage format",

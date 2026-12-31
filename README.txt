@@ -113,3 +113,9 @@ V0.8.4 – Gedeelde profielen / Shared profiles
 - Database-toegang en delen/stoppen met delen zijn getest in een teruggedraaide transactie, zonder echte profielen te publiceren. De gewijzigde accountinterface is functioneel getest met een gesimuleerde DOM/client in NL en EN; de fotoselectie en layout op een fysieke iPhone/iPad moeten nog in de praktijk worden getest.
 
 English: your profile name, photo and About me can be shared with other signed-in users after explicit confirmation. Your email and experiences remain private. Uncheck sharing and save to withdraw. The photo preview and shared-profiles list are in Account. Deploy all files; the database has already been updated.
+
+
+V0.8.5 – Scherm standaard aan tijdens beleving / Keep screen on by default
+- Bij iedere nieuwe beleving met GPS-route wordt het scherm automatisch aangehouden (ook offline), zolang de browser en het apparaat de schermvergrendelingsblokkering toestaan. Bij terugkeer naar de app wordt de blokkering zo nodig opnieuw aangevraagd. De status wordt pas groen zodra de blokkering daadwerkelijk actief is.
+- De knop Uitzetten blijft beschikbaar voor de lopende sessie. Na volledig heropenen/herladen van de app wordt het scherm aanhouden opnieuw standaard aangevraagd bij een actieve GPS-beleving. Bij uitchecken wordt de blokkering direct opgeheven. Zonder GPS wordt zoals eerder geen schermblokkering aangevraagd. De GPS-waarschuwing blijft van toepassing.
+- De synchronisatie, database en alle belevingsgegevens zijn ongewijzigd. Upload de bestanden naar de gebruikelijke GitHub Pages-root. Controleer V0.8.5 bovenaan; de offline cache heet nature-v085. Geen wijziging in Supabase nodig. De schermstatus en vergrendelingscyclus zijn getest met een gesimuleerde browser-API; controleer de daadwerkelijke werking op je iPhone.

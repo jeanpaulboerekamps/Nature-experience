@@ -1,4 +1,4 @@
-Nature Experience v0.9.1
+Nature Experience v0.9.2
 De onderstaande versiehistorie bevat ook oude instructies die door latere versies zijn vervangen. Gebruik voor profielen de instructies onder V0.9.1.
 Vervang de bestanden in dezelfde GitHub Pages repository. Maak eerst een JSON-back-up.
 Nieuw: periodefilter, totalen en gemiddelden, drie emotionele meetmomenten, compacte individuele beleving met gekoppelde kaart en galerij, volledige foto, evaluatie met gevoelens.
@@ -147,3 +147,8 @@ V0.9.1 – Openbare profielen en lokaal gebruik / Public profiles and local use
 - Getest in gesimuleerde browser/client: nieuw, leeg bestaand, eerder privé en reeds openbaar profiel; opslaan, lege velden, profiellijst; Nederlandse en Engelse tekst; natuurmaatjes zoeken, uitnodigen, accepteren, weigeren en verwijderen. Geen live publicatie van profielen getest; iPhone/iPad nog te testen.
 
 English: accounts have a public profile visible to other signed-in users; optional name, avatar and About me. Email and personal experiences remain private. Fresh accounts receive a blank public profile on first online sign-in. Earlier private profile details are only published upon explicit save. Local use assumes one user per device; data and sync are unchanged. No database update required.
+
+V0.9.2 – Eenvoudiger app-icoon / Simplified app icon
+- Nieuw, rustiger en minder gedetailleerd beeldmerk met eenvoudige vleugels, oog, blad en bloem: vlakke kleuren en licht organische vormen. Alleen de vier PNG-iconen, het versienummer en de offline-cacheversie zijn veranderd. Alle bestaande functies, accounts, synchronisatie, database en lokale gegevens blijven ongewijzigd.
+- Upload de bestanden naar de gebruikelijke GitHub Pages-root. Controleer V0.9.2 en cache nature-v092. Het icoon van een al geïnstalleerde webapp kan door iOS nog worden gecachet. Maak een back-up en controleer de synchronisatie voordat je eventueel opnieuw aan het beginscherm toevoegt. Verwijder geen bestaande installatie of websitegegevens voordat de gegevens veilig zijn.
+- De afbeeldingsformaten, verwijzingen en ZIP-integriteit zijn lokaal gecontroleerd; de weergave van het nieuwe icoon op iPhone/iPad moet nog in de praktijk worden getest.

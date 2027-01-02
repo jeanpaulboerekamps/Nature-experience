@@ -631,7 +631,22 @@
   "Naar mijn profiel": "Go to my profile",
   "Zoek op profielnaam": "Search by profile name",
   "Zoeken": "Search",
-  "Verstuurde verzoeken": "Sent requests"
+  "Verstuurde verzoeken": "Sent requests",
+  "Lokaal gebruik is bedoeld voor één gebruiker per apparaat. Bij uitloggen blijven je lokale belevingen zichtbaar op dit apparaat.": "Local use is intended for one user per device. When you sign out, your local experiences remain visible on this device.",
+  "Je account heeft een openbaar profiel voor andere ingelogde gebruikers. Je profielnaam, foto en Over mij zijn voor hen zichtbaar. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.": "Your account has a public profile visible to other signed-in users. Your profile name, photo and About me are visible to them. Only enter what you want to share. Your email address, experiences and feelings remain private.",
+  "E-mailadres (privé)": "Email address (private)",
+  "Openbare profielnaam (optioneel)": "Public profile name (optional)",
+  "Met een profielnaam kunnen andere gebruikers je vinden.": "A profile name lets other users find you.",
+  "Openbaar profiel opslaan": "Save public profile",
+  "Gebruikersprofielen": "User profiles",
+  "Er zijn nog geen gebruikersprofielen.": "There are no user profiles yet.",
+  "Je eerdere profiel was privé. Controleer de gegevens en sla het openbare profiel op om ze zichtbaar te maken.": "Your previous profile was private. Review the details and save your public profile to make them visible.",
+  "Een eerdere versie van je openbare profiel is zichtbaar. Sla opnieuw op om deze bij te werken.": "An earlier version of your public profile is visible. Save again to update it.",
+  "Lokaal gebruik is bedoeld voor één gebruiker per apparaat.": "Local use is intended for one user per device.",
+  "Profiel niet beschikbaar": "Profile unavailable",
+  "Geen gebruikersprofielen gevonden.": "No user profiles found.",
+  "Dit verzoek is niet toegestaan. Controleer of beide gebruikers een openbaar profiel met naam hebben.": "This request is not allowed. Check that both users have a public profile with a name.",
+  "Vul je openbare profielnaam in via Account voordat je een maatjesverzoek verstuurt.": "Enter your public profile name in Account before sending a buddy request."
 };
   const key = 'nature-experience-language-v1';
   let preference = 'auto';

@@ -51,7 +51,7 @@
   }
   const other=(r,s)=>r.requester_id===s.uid?r.recipient_id:r.requester_id;
   const relationFor=(s,id)=>s.relations.find(r=>other(r,s)===id);
-  function profileName(p){return p?.display_name?.trim()||t("Profiel niet (meer) gedeeld");}
+  function profileName(p){return p?.display_name?.trim()||t("Profiel niet beschikbaar");}
   function setNotice(s,message=''){
     if(!current(s))return;s.notice=message;
     const n=byId('neFriendNotice');if(n){n.textContent=t(message);n.hidden=!message;}
@@ -169,7 +169,7 @@
       const {data,error}=await client.from('nature_shared_profiles').select(PROFILE_FIELDS).neq('user_id',s.uid).ilike('display_name',pattern).order('display_name').order('user_id').limit(21);
       if(error)throw error;if(!current(s))return;
       s.results=(data||[]).filter(p=>p.user_id!==s.uid&&p.display_name?.trim()).slice(0,20);
-      setSearchNotice(s,s.results.length?(data.length>20?"Meer resultaten gevonden. Zoek specifieker op de profielnaam.":''):"Geen gedeelde profielen gevonden.");
+      setSearchNotice(s,s.results.length?(data.length>20?"Meer resultaten gevonden. Zoek specifieker op de profielnaam.":''):"Geen gebruikersprofielen gevonden.");
     }catch{if(current(s))setSearchNotice(s,"Zoeken is niet gelukt. Probeer opnieuw.");}
     finally{if(current(s)){s.searching=false;renderLists(s);}}
   }
@@ -201,7 +201,7 @@
       if(!current(s))return;
       setNotice(s,success[action]);homeUpdated=0;
     }catch(e){
-      if(current(s))setNotice(s,e?.code==='23505'?"Er bestaat al een maatjesverzoek of verbinding.":e?.code==='42501'?"Dit verzoek is niet toegestaan. Controleer of beide gebruikers hun profielnaam delen.":"De wijziging is niet bevestigd. Controleer het overzicht en probeer opnieuw.");
+      if(current(s))setNotice(s,e?.code==='23505'?"Er bestaat al een maatjesverzoek of verbinding.":e?.code==='42501'?"Dit verzoek is niet toegestaan. Controleer of beide gebruikers een openbaar profiel met naam hebben.":"De wijziging is niet bevestigd. Controleer het overzicht en probeer opnieuw.");
     }finally{
       if(current(s)){s.busy=false;await load(s);}else{homeUpdated=0;updateHome(true);}
     }
@@ -215,7 +215,7 @@
       '<p id="neFriendNotice" class="account-notice" role="status" hidden></p>'+
       '<section class="friends-section"><h2>'+t("Ontvangen verzoeken")+'</h2><div id="neFriendIncoming"></div></section>'+
       '<section class="friends-section"><h2>'+t("Mijn natuurmaatjes")+'</h2><div id="neFriendAccepted"></div></section>'+
-      '<section class="friends-section"><h2>'+t("Natuurmaatje zoeken")+'</h2><div id="neFriendProfileNeeded" class="friend-hint" hidden><p>'+t("Deel je eigen profielnaam via Account voordat je een maatjesverzoek verstuurt.")+'</p><button class="alt" id="neFriendEditProfile">'+t("Naar mijn profiel")+'</button></div>'+
+      '<section class="friends-section"><h2>'+t("Natuurmaatje zoeken")+'</h2><div id="neFriendProfileNeeded" class="friend-hint" hidden><p>'+t("Vul je openbare profielnaam in via Account voordat je een maatjesverzoek verstuurt.")+'</p><button class="alt" id="neFriendEditProfile">'+t("Naar mijn profiel")+'</button></div>'+
       '<form id="neFriendSearchForm" class="friends-search"><input type="search" id="neFriendQuery" maxlength="100" placeholder="'+t("Zoek op profielnaam")+'" aria-label="'+t("Zoek op profielnaam")+'" autocomplete="off"><button type="submit" id="neFriendSubmit">'+t("Zoeken")+'</button></form><p id="neFriendSearchNotice" class="muted" role="status" hidden></p><div id="neFriendResults"></div></section>'+
       '<section class="friends-section"><h2>'+t("Verstuurde verzoeken")+'</h2><div id="neFriendOutgoing"></div></section>');
     byId('neFriendBack').onclick=()=>{state=null;s.origin==='account'?hooks.account():hooks.home();};

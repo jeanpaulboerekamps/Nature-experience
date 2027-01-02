@@ -82,7 +82,9 @@
     return NE.t("Dit is niet gelukt. Controleer je verbinding en probeer opnieuw.");
   }
   const back = () => `<button class="back" onclick="NatureAccount.home()">${NE.t("← Terug")}</button>`;
-  const hints = () => `<p class="muted">${NE.t("Een account is niet verplicht. Je lokale belevingen blijven op dit apparaat, ook na uitloggen. Na inloggen synchroniseren afgeronde belevingen automatisch privé met je account. Bij een grotere of onzekere lokale historie vragen we eerst of je die wilt koppelen.")}</p>`;
+  const hints = () => `<p class="muted">${NE.t("Een account is niet verplicht. Je lokale belevingen blijven op dit apparaat, ook na uitloggen. Na inloggen synchroniseren afgeronde belevingen automatisch privé met je account. Bij een grotere of onzekere lokale historie vragen we eerst of je die wilt koppelen.")}</p>`+localUse();
+  const localUse = () => '<p class="muted">'+NE.t("Lokaal gebruik is bedoeld voor één gebruiker per apparaat. Bij uitloggen blijven je lokale belevingen zichtbaar op dit apparaat.")+'</p>';
+  const publicProfileInfo = () => '<p class="muted">'+NE.t("Je account heeft een openbaar profiel voor andere ingelogde gebruikers. Je profielnaam, foto en Over mij zijn voor hen zichtbaar. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.")+'</p>';
   const noticeMarkup = '<p id="neAuthNotice" class="account-notice" role="status" hidden></p>';
   function render() {
     if (!hooks || !showing()) return;
@@ -95,16 +97,16 @@
       return;
     }
     if (validSession() && !recovery) {
-      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><button type="button" class="wide alt" onclick="NatureFriends.open(\'account\')">👥 '+NE.t("Mijn natuurmaatjes")+'</button><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profielnaam, foto en Over mij zijn bedoeld om met andere ingelogde gebruikers te delen. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.")+'</p>'+
+      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><button type="button" class="wide alt" onclick="NatureFriends.open(\'account\')">👥 '+NE.t("Mijn natuurmaatjes")+'</button><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><small>'+NE.t("E-mailadres (privé)")+'</small><p id="neEmail"></p></div></div>'+publicProfileInfo()+
         '<p id="neProfileState" class="muted" role="status"></p><button class="wide alt" id="neRetryProfile" hidden>'+NE.t("Opnieuw proberen")+'</button>'+
-        '<label for="neName">'+NE.t("Profielnaam (optioneel)")+'</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="'+NE.t("Jouw naam")+'">'+
+        '<label for="neName">'+NE.t("Openbare profielnaam (optioneel)")+'</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="'+NE.t("Jouw naam")+'"><small>'+NE.t("Met een profielnaam kunnen andere gebruikers je vinden.")+'</small>'+
         '<label for="neBio">'+NE.t("Over mij (optioneel)")+'</label><textarea id="neBio" maxlength="500" rows="4" placeholder="'+NE.t("Vertel iets over jezelf en je liefde voor de natuur…")+'"></textarea>'+
         '<label id="neAvatarLabel">'+NE.t("Profielfoto (optioneel)")+'</label><div class="profile-photo-edit" aria-labelledby="neAvatarLabel">'+avatarHTML('neEditAvatar')+'<div class="profile-photo-actions"><input type="file" id="neAvatarFile" accept="image/*" hidden><button type="button" class="alt" id="neChooseAvatar">'+NE.t("Foto kiezen")+'</button><button type="button" class="alt" id="neRemoveAvatar" hidden>'+NE.t("Foto verwijderen")+'</button></div></div>'+
         '<small>'+NE.t("De foto wordt verkleind en zonder opnamegegevens opgeslagen.")+'</small>'+
-        '<label class="profile-sharing"><input type="checkbox" id="neShareProfile"><span>'+NE.t("Profiel delen met andere ingelogde gebruikers")+'</span></label><small id="neProfileVisibility"></small>'+
-        '<button class="wide" id="neSaveName">'+NE.t("Profiel opslaan")+'</button>'+noticeMarkup+
-        '<details class="shared-profiles" id="neSharedProfiles"><summary>'+NE.t("Gedeelde profielen")+'</summary><div id="neSharedList" role="status"></div><button class="alt wide" id="neSharedMore" hidden>'+NE.t("Meer profielen")+'</button></details>'+
-        '<hr class="profile-divider"><button class="wide alt" onclick="NatureSync.open()">'+NE.t("Extra handmatige synchronisatie")+'</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">'+NE.t("Uitloggen op dit apparaat")+'</button></section>');
+        '<p id="neProfileVisibility" class="muted" role="status" hidden></p>'+
+        '<button class="wide" id="neSaveName">'+NE.t("Openbaar profiel opslaan")+'</button>'+noticeMarkup+
+        '<details class="shared-profiles" id="neSharedProfiles"><summary>'+NE.t("Gebruikersprofielen")+'</summary><div id="neSharedList" role="status"></div><button class="alt wide" id="neSharedMore" hidden>'+NE.t("Meer profielen")+'</button></details>'+
+        localUse()+'<hr class="profile-divider"><button class="wide alt" onclick="NatureSync.open()">'+NE.t("Extra handmatige synchronisatie")+'</button><small id="neSyncAccountStatus"></small><button class="wide alt" id="neLogout">'+NE.t("Uitloggen op dit apparaat")+'</button></section>');
       window.NatureSync?.updateHome?.();
       byId('neEmail').textContent = session.user.email || 'Account';
       populateProfile();
@@ -132,7 +134,7 @@
       const confirmField = newPassword ? `<label for="neConfirm">${NE.t("Herhaal wachtwoord")}</label><input id="neConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>` : '';
       const submit = {login:NE.t("Inloggen"),register:NE.t("Account aanmaken"),reset:NE.t("Stuur herstelmail"),recovery:NE.t("Wachtwoord opslaan")}[current];
       const links = current === 'login' ? `<button class="wide alt" onclick="NatureAccount.mode('register')">${NE.t("Nieuw account aanmaken")}</button><button class="wide alt" onclick="NatureAccount.mode('reset')">${NE.t("Wachtwoord vergeten")}</button>` : current === 'recovery' ? '' : `<button class="wide alt" onclick="NatureAccount.mode('login')">${NE.t("Naar inloggen")}</button>`;
-      hooks.show(back()+'<h1>'+title+'</h1><section>'+hints()+'<form id="neAuthForm">'+emailField+passwordField+confirmField+'<button type="submit" class="wide">'+submit+'</button></form>'+noticeMarkup+links+'</section>');
+      hooks.show(back()+'<h1>'+title+'</h1><section>'+hints()+(current==='register'?publicProfileInfo():'')+'<form id="neAuthForm">'+emailField+passwordField+confirmField+'<button type="submit" class="wide">'+submit+'</button></form>'+noticeMarkup+links+'</section>');
       if (needsEmail) byId('neAuthEmail').value = email;
       byId('neAuthForm').onsubmit = e => {
         e.preventDefault();
@@ -174,7 +176,7 @@
     document.querySelectorAll('#app button:not(.back), #neAuthForm input').forEach(el => {el.disabled = busy;});
     if(byId('neName')){
       const disabled=busy||photoBusy||profileLoading||!profileKnown;
-      for(const id of ['neName','neBio','neAvatarFile','neChooseAvatar','neRemoveAvatar','neShareProfile','neSaveName'])if(byId(id))byId(id).disabled=disabled;
+      for(const id of ['neName','neBio','neAvatarFile','neChooseAvatar','neRemoveAvatar','neSaveName'])if(byId(id))byId(id).disabled=disabled;
       byId('neRemoveAvatar').hidden=!avatarDraft;
       byId('neChooseAvatar').textContent=NE.t(avatarDraft?'Foto wijzigen':'Foto kiezen');
       byId('neRetryProfile').hidden=!profileFailed;
@@ -197,8 +199,9 @@
     byId('neBio').value=profile?.bio||'';
     avatarDraft=profile?.avatar_jpeg||null;
     showAvatar('neProfileAvatar',avatarDraft);showAvatar('neEditAvatar',avatarDraft);
-    byId('neShareProfile').checked=profile?.is_shared===true;
-    byId('neProfileVisibility').textContent=NE.t(profile?.is_shared?(profile.share_current?'Je profiel is gedeeld.':'Een eerdere versie van je profiel is gedeeld. Sla opnieuw op om deze bij te werken.'):'Je profiel is nog niet gedeeld.');
+    const visibility=byId('neProfileVisibility');
+    visibility.textContent=!profileKnown||!profile?'':profile.is_shared?(profile.share_current?'':NE.t("Een eerdere versie van je openbare profiel is zichtbaar. Sla opnieuw op om deze bij te werken.")):NE.t("Je eerdere profiel was privé. Controleer de gegevens en sla het openbare profiel op om ze zichtbaar te maken.");
+    visibility.hidden=!visibility.textContent;
     controls();
   }
   async function refreshProfile(force=false){
@@ -206,9 +209,24 @@
     const uid=session.user.id,epoch=profileEpoch;
     profileLoading=true;profileFailed=false;controls();
     try{
-      const [result,shared]=await Promise.all([client.from('nature_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle(),client.from('nature_shared_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle()]);
+      const stillCurrent=()=>epoch===profileEpoch&&session?.user?.id===uid;
+      const readBoth=()=>Promise.all([client.from('nature_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle(),client.from('nature_shared_profiles').select(PROFILE_FIELDS).eq('user_id',uid).maybeSingle()]);
+      let [result,shared]=await readBoth();
       if(result.error||shared.error)throw result.error||shared.error;
-      if(epoch!==profileEpoch||session?.user?.id!==uid)return;
+      if(!stillCurrent())return;
+      // New accounts get a blank public profile; never publish an existing private profile silently.
+      if(!shared.data&&(!result.data||(!result.data.display_name&&!result.data.bio&&!result.data.avatar_jpeg))){
+        const {data,error}=await client.auth.getUser();
+        if(error)throw error;
+        if(!stillCurrent()||data?.user?.id!==uid)return;
+        const created=await client.rpc('save_nature_profile_v084',{p_profile:{display_name:'',bio:'',avatar_jpeg:null},p_share:true,p_expected:result.data?{display_name:'',bio:'',avatar_jpeg:null,is_shared:false}:null});
+        if(created.error&&!['40001','23505'].includes(created.error.code))throw created.error;
+        if(!stillCurrent())return;
+        [result,shared]=await readBoth();
+        if(result.error||shared.error)throw result.error||shared.error;
+        if(!stillCurrent())return;
+        if(!result.data)throw Error('Profile creation not confirmed');
+      }
       const own=cleanProfile(result.data,uid),published=cleanProfile(shared.data,uid);
       profile=own?{...own,is_shared:!!published,share_current:!published||['display_name','bio','avatar_jpeg'].every(k=>own[k]===published[k])}:null;profileKnown=true;cacheProfile();updateHome();
       populateProfile();
@@ -247,8 +265,7 @@
     if(!profileKnown||photoBusy||profileLoading)return;
     const uid=session?.user?.id,epoch=profileEpoch;
     const draft={display_name:byId('neName').value.trim().slice(0,100),bio:byId('neBio').value.trim().slice(0,500),avatar_jpeg:avatarDraft};
-    const share=byId('neShareProfile').checked;
-    if(share&&!profile?.is_shared&&!confirm(NE.t("Je profielnaam, foto en Over mij worden zichtbaar voor andere ingelogde gebruikers. Wil je dit profiel delen?"))) {feedback('');return;}
+    const share=true;
     const base=profile?{display_name:profile.display_name,bio:profile.bio,avatar_jpeg:profile.avatar_jpeg,is_shared:profile.is_shared}:null;
     const {data,error}=await client.auth.getUser();
     if(error)throw error;
@@ -283,7 +300,7 @@
         item.append(avatar,copy);list.append(item);
       }
       list.dataset.offset=String(offset+(data||[]).length);more.hidden=(data||[]).length<20;
-      if(offset===0&&!data?.length){status.textContent=NE.t("Er zijn nog geen gedeelde profielen.");list.append(status);}
+      if(offset===0&&!data?.length){status.textContent=NE.t("Er zijn nog geen gebruikersprofielen.");list.append(status);}
     }catch{
       if(epoch===profileEpoch&&token===sharedRequest&&list===byId('neSharedList')){status.textContent=NE.t("Profielen konden niet worden opgehaald. Open dit overzicht opnieuw.");}
     }

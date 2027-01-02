@@ -6,7 +6,7 @@
   const BUCKET='nature-private-sync', FORMAT='nature-sync-v1', MAX=50*1024*1024;
   const HASH=/^[a-f0-9]{64}$/, UUID=/^[a-f0-9-]{36}$/, MEDIAID=/^[a-zA-Z0-9-]{1,100}$/;
   let hooks, client, uid=null, generation=0, running=false, timer, status='', last=null, conflicts=[], problemCount=0;
-  let requested=false;
+  let requested=false, recoveryId=null, accountEmail='';
   // Normal sign-in enables private sync. Older/ambiguous histories are held
   // for one explicit choice, rather than automatically assigned to an account.
   const REVIEW_LIMIT=5;
@@ -39,6 +39,7 @@
   }
   const personalItems=()=>{const data=hooks?.data();return (data?.items||[]).filter(x=>uid?link(x.id,data)?.owner===uid:!link(x.id,data));};
   const linked=()=>hooks?.data().items.filter(x=>link(x.id)?.owner===uid&&x.end)||[];
+  const foreignItems=()=>uid?(hooks?.data().items||[]).filter(x=>x.end&&link(x.id)?.owner&&link(x.id).owner!==uid):[];
   function withState(db,change) {
     const s=clone(state(db));s.enabled??={};s.links??={};s.deferred??={};change(s);return {...db,syncState:s};
   }
@@ -56,8 +57,8 @@
   function sessionChanged(c,s){
     const next=s?.user?.id;
     const valid=typeof next==='string'&&UUID.test(next)?next:null;
-    client=c;
-    if(uid!==valid){uid=valid;generation++;last=null;conflicts=[];problemCount=0;status='';}
+    client=c;accountEmail=valid?String(s.user.email||''):'';
+    if(uid!==valid){uid=valid;generation++;last=null;conflicts=[];problemCount=0;status='';recoveryId=null;}
     updateHome();schedule(500);
   }
   function summary(){
@@ -67,11 +68,12 @@
     if(conflicts.length)return conflicts.length+` ${NE.t("verschil(len) bekijken")}`;
     if(problemCount||/^(Niet|Not)\b/.test(status))return NE.t("Synchronisatie vraagt aandacht");
     if(reviewItems().length)return reviewItems().length+` ${NE.t("lokale beleving(en) vragen een keuze")}`;
+    if(foreignItems().length)return NE.t("Een beleving vraagt herstel van de koppeling.");
     if(!navigator.onLine)return NE.t("Offline · lokaal opgeslagen");
     return last?`${NE.t("Laatst gesynchroniseerd om")} `+new Date(last).toLocaleTimeString(NE.locale(),{hour:'2-digit',minute:'2-digit'}):NE.t("Automatische synchronisatie aan");
   }
   function updateHome(){
-    const attention=!!uid&&(conflicts.length||problemCount||/^(Niet|Not)\b/.test(status)||reviewItems().length);
+    const attention=!!uid&&(conflicts.length||problemCount||/^(Niet|Not)\b/.test(status)||reviewItems().length||foreignItems().length);
     for(const id of ['neSyncHome','neSyncDashboard']){
       const node=$(id);
       if(node)node.innerHTML=attention?`<section class="account-strip sync-attention"><div><b>${NE.t("Synchronisatie")}</b><small>`+esc(summary())+`</small></div><button class="alt" onclick="NatureSync.open()">${NE.t("Bekijken")}</button></section>`:'';
@@ -79,7 +81,7 @@
     const lab=$('neSyncAccountStatus');if(lab)lab.textContent=summary();
   }
   function schedule(delay=600){
-    if(!hooks||!uid||document.hidden||!hooks.safe()||(hooks.isView()&&conflicts.length))return;
+    if(!hooks||!uid||document.hidden||!hooks.safe()||(hooks.isView()&&(conflicts.length||recoveryId!==null)))return;
     if(running){return;}
     clearTimeout(timer);timer=setTimeout(()=>run(),delay);
   }
@@ -271,7 +273,8 @@
     if(!ok)throw paused();
   }
   async function run(){
-    if(running||!hooks||!uid||!hooks.safe()||document.hidden)return;
+    if(running||!hooks||!uid||!hooks.safe()||document.hidden||(hooks.isView()&&recoveryId!==null))return;
+    if(!hooks.isView())recoveryId=null;
     const ctx=context();running=true;conflicts=[];problemCount=0;status=NE.t("Synchroniseren…");paint();
     let errors=[];
     try{
@@ -290,7 +293,7 @@
     finally{running=false;hooks.refresh?.();paint();}
   }
   async function enable(add){
-    if(running||!uid||!hooks.safe())return;
+    if(running||recoveryId!==null||!uid||!hooks.safe())return;
     const count=unlinked().length;
     if(add&&count&&!confirm(count+` ${NE.t("lokale beleving(en) toevoegen aan dit account? De route, gevoelens, foto’s en geluiden worden privé in je account bewaard.")}`))return;
     const ctx=context();
@@ -304,7 +307,7 @@
     }catch(e){status=`${NE.t("Niet opgeslagen:")} `+safeMessage(e);paint();}
   }
   async function resolve(id,which){
-    if(running||!uid||!enabled()||!hooks.safe())return;
+    if(running||recoveryId!==null||!uid||!enabled()||!hooks.safe())return;
     const c=conflicts.find(v=>v.id===id);if(!c)return;
     const prompt=which==='local'?(c.local?NE.t("Deze lokale versie in je account bewaren? De cloudversie wordt vervangen."):NE.t("De beleving ook uit je account verwijderen?")):(c.remote?.deleted?NE.t("De verwijdering vanuit je account overnemen op dit apparaat?"):NE.t("De cloudversie ophalen en de eventuele lokale versie vervangen?"));
     if(!confirm(prompt+` ${NE.t("Maak eerst een back-up als je beide versies wilt bewaren.")}`))return;
@@ -320,7 +323,7 @@
     finally{running=false;hooks.refresh?.();paint();if(requested){requested=false;schedule(250);}}
   }
   async function preview(id){
-    if(running||!uid||!hooks.safe())return;
+    if(running||recoveryId!==null||!uid||!hooks.safe())return;
     const c=conflicts.find(v=>v.id===id);if(!c?.row||c.row.payload.deleted)return;
     const ctx=context();running=true;status=NE.t("Cloudversie ophalen om te vergelijken…");paint();
     try{
@@ -331,6 +334,88 @@
       c.preview=x;status=NE.t("Vergelijk de inhoud; er is niets gewijzigd.");
     }catch(e){status=`${NE.t("Niet opgehaald:")} `+safeMessage(e);}
     finally{running=false;paint();}
+  }
+
+  // Exceptional local recovery: verify both accounts, then change only a single
+  // local linkage. Never read or modify the source account's cloud experiences.
+  function beginRecovery(id){
+    if(running||!uid||!hooks?.isView()||!hooks.safe()||!foreignItems().some(x=>x.id===id))return;
+    if(!navigator.onLine){status=NE.t("Herstel vraagt internet. Je beleving blijft lokaal bewaard.");paint();return;}
+    clearTimeout(timer);recoveryId=id;status='';paint();
+  }
+  function cancelRecovery(){
+    if(running)return;
+    recoveryId=null;status='';paint();schedule(250);
+  }
+  async function recover(event,id){
+    event?.preventDefault();
+    if(running||recoveryId!==id||!hooks?.isView()||!uid||!hooks.safe())return;
+    const x=foreignItems().find(v=>v.id===id),old=link(id);
+    if(!x||!old||!UUID.test(String(old.owner)))return;
+    if(!navigator.onLine){status=NE.t("Herstel vraagt internet. Je beleving blijft lokaal bewaard.");paint();return;}
+    const email=$('neRecoveryEmail')?.value.trim();
+    const passwordEl=$('neRecoveryPassword');
+    let password=passwordEl?.value||'';
+    const consent=$('neRecoveryOwn')?.checked===true;
+    if(passwordEl)passwordEl.value='';
+    if(!email||!password||!consent)return;
+    const ctx=context(),b=basis(id),origin=old.owner;
+    const ensure=()=>{check(ctx);if(!hooks.isView()||recoveryId!==id||!still(b,hooks.data()))throw paused();};
+    let temp=null,success=false;
+    running=true;status=NE.t("Accounts controleren…");paint();
+    try{
+      ensure();
+      // The destination is the currently authenticated user, not an email or
+      // account id supplied in an input.
+      const current=await ctx.client.auth.getUser();
+      ensure();
+      if(current.error||current.data?.user?.id!==ctx.uid)throw Error(NE.t("Je huidige account kon niet worden bevestigd. Log opnieuw in."));
+      const conf=window.NatureCloudConfig;
+      if(!conf||!window.supabase?.createClient)throw Error(NE.t("Accountverbinding niet beschikbaar."));
+      // Isolated memory-only client with a unique key: no cross-tab auth
+      // broadcasts to the real app and no password/session saved to disk.
+      temp=window.supabase.createClient(conf.url,conf.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'nature-recovery-'+crypto.randomUUID()}});
+      const authPromise=temp.auth.signInWithPassword({email,password});
+      password='';
+      const verify=await authPromise;
+      ensure();
+      if(verify.error||!verify.data?.session||!verify.data?.user?.id)throw Error(NE.t("Het oude account kon niet worden bevestigd. Controleer het e-mailadres en wachtwoord."));
+      if(verify.data.user.id!==origin)throw Error(NE.t("Dit is niet het account waaraan deze beleving gekoppeld is."));
+      const verified=await temp.auth.getUser();
+      ensure();
+      if(verified.error||verified.data?.user?.id!==origin)throw Error(NE.t("Het oude account kon niet worden bevestigd. Controleer het e-mailadres en wachtwoord."));
+      const recheck=await ctx.client.auth.getUser();
+      ensure();
+      if(recheck.error||recheck.data?.user?.id!==ctx.uid)throw Error(NE.t("Je huidige account kon niet worden bevestigd. Log opnieuw in."));
+      await commit(ctx,b,db=>{
+        if(!hooks.isView()||recoveryId!==id)return null;
+        // Preserve the record and all media references, including the same id.
+        // Discard only the OLD link, never turn it into a pending deletion.
+        // The normal revision checker handles any destination collision.
+        const next=withState(db,z=>{z.links[id]={owner:ctx.uid,rev:null,hash:null};delete z.deferred[id];});
+        return {next,id:-1,changed:false};
+      });
+      if(ctx.generation===generation){success=true;recoveryId=null;status=NE.t("Koppeling hersteld. De beleving wordt nu met je huidige account gesynchroniseerd.");}
+    }catch(e){
+      if(ctx.generation===generation&&recoveryId===id)status=e.paused?NE.t("Herstel onderbroken. Er is niets aan de koppeling gewijzigd."):`${NE.t("Herstel niet gelukt:")} `+safeMessage(e);
+    }finally{
+      password='';
+      // Scope local only: do not invalidate sessions on other devices.
+      if(temp)try{await temp.auth.signOut({scope:'local'});}catch{}
+      running=false;
+      if(!hooks.isView())recoveryId=null;
+      paint();
+      if(success||recoveryId===null)schedule(250);
+    }
+  }
+  function recoveryMarkup(items,btn){
+    if(!items.length)return '';
+    const chosen=items.find(x=>x.id===recoveryId);
+    if(chosen){
+      return `<section class="sync-conflict"><p><b>${esc(chosen.place||NE.t("Beleving"))}</b> · ${esc(dateTime(chosen.start))}</p><p>${NE.t("Huidig account:")} <b>${esc(accountEmail||NE.t("Ingelogd"))}</b></p><p class="muted">${NE.t("Bevestig het oude account met de inloggegevens daarvan. Je blijft ingelogd op je huidige account. Alleen de lokale koppeling verandert; bestaande cloudgegevens van het oude account worden niet gewijzigd.")}</p><p class="muted">${NE.t("Maak voor de zekerheid eerst een lokale back-up.")}</p>
+        ${status?'<p class="account-notice" role="status">'+esc(NE.current(status))+'</p>':''}<form id="neRecoveryForm" onsubmit="NatureSync.recover(event,${chosen.id})"><label for="neRecoveryEmail">${NE.t("E-mailadres van het oude account")}</label><input id="neRecoveryEmail" type="email" autocomplete="off" required ${running?'disabled':''}><label for="neRecoveryPassword">${NE.t("Wachtwoord van het oude account")}</label><input id="neRecoveryPassword" type="password" autocomplete="off" required ${running?'disabled':''}><label><input id="neRecoveryOwn" type="checkbox" style="width:auto" required ${running?'disabled':''}> ${NE.t("Dit is mijn eigen beleving en ik wil de koppeling herstellen.")}</label><button class="wide" type="submit" ${running?'disabled':''}>${NE.t("Herstel koppeling")}</button></form><button class="wide alt" onclick="NatureSync.cancelRecovery()" ${running?'disabled':''}>${NE.t("Annuleren")}</button></section>`;
+    }
+    return `<section class="sync-conflict"><h2>${NE.t("Ander account")}</h2>${items.map(x=>'<div class="sync-preview-highlight"><p><b>'+esc(x.place||NE.t("Beleving"))+'</b> · '+esc(dateTime(x.start))+'</p>'+btn(NE.t("Herstel koppeling"),'NatureSync.beginRecovery('+x.id+')')+'</div>').join('')}</section>`;
   }
   function comparison(x){
     if(!x)return `<p>${NE.t("Niet aanwezig")}</p>`;
@@ -346,12 +431,19 @@
   function render(){
     if(!hooks?.isView())return;
     if(!uid){hooks.show(`<button class="back" onclick="NatureSync.home()">${NE.t("← Terug")}</button><h1>${NE.t("Synchronisatie")}</h1><section><p>${NE.t("Log eerst in bij je account. Zonder account blijft de app lokaal werken.")}</p></section>`);return;}
-    const n=unlinked().length,review=reviewItems().length,on=enabled(),foreign=hooks.data().items.filter(x=>link(x.id)&&link(x.id).owner!==uid).length;
-    const btn=(label,fn)=>'<button class="wide alt" '+(running?'disabled ':'')+'onclick="'+fn+'">'+label+'</button>';
+    const n=unlinked().length,review=reviewItems().length,on=enabled(),foreign=foreignItems();
+    const btn=(label,fn)=>'<button class="wide alt" '+(running||recoveryId!==null?'disabled ':'')+'onclick="'+fn+'">'+label+'</button>';
+    if(recoveryId!==null){
+      if(foreign.some(x=>x.id===recoveryId)){
+        hooks.show(`<button class="back" onclick="NatureSync.cancelRecovery()"${running?' disabled':''}>${NE.t("← Terug")}</button><h1>${NE.t("Koppeling herstellen")}</h1>`+recoveryMarkup(foreign,btn));
+        return;
+      }
+      recoveryId=null;
+    }
     let detail=conflicts.map(c=>'<section class="sync-conflict"><h2>'+esc(c.title)+`</h2><p class="muted">${NE.t("Verschillende versies. Er is niets automatisch overschreven.")}</p><div class="grid"><div><b>${NE.t("Dit apparaat")}</b><p>`+version(c.local)+`</p></div><div><b>${NE.t("Mijn account")}</b><p>`+version(c.remote,c.remote?.deleted)+'</p></div></div>'+(c.row&&!c.remote?.deleted?(c.preview?`<details open><summary>${NE.t("Inhoud van beide versies")}</summary><div class="grid sync-comparison"><div>`+comparison(c.basis.x?JSON.parse(c.basis.x):null)+'</div><div>'+comparison(c.preview)+'</div></div></details>':btn(NE.t("Vergelijk inhoud"),'NatureSync.preview('+c.id+')')):'')+btn(c.local?NE.t("Bewaar lokale versie"):NE.t("Verwijder ook uit account"),'NatureSync.resolve('+c.id+',\'local\')')+(c.row?btn(c.remote?.deleted?NE.t("Neem verwijdering over"):NE.t("Gebruik cloudversie"),'NatureSync.resolve('+c.id+',\'cloud\')'):'')+'</section>').join('');
-    hooks.show(`<button class="back" onclick="NatureSync.home()">${NE.t("← Terug")}</button><h1>${NE.t("Synchronisatie")}</h1><section><h2>`+esc(summary())+`</h2><p class="muted">${NE.t("Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Je belevingen worden niet openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.")}</p><p><b>`+linked().length+`</b> ${NE.t("gekoppelde afgeronde beleving(en) ·")} <b>`+n+`</b> ${NE.t("nog niet gekoppeld.")}</p>`+(foreign?'<p class="muted">'+foreign+` ${NE.t("beleving(en) horen bij een ander account en worden niet gekoppeld.")}</p>`:'')+(review?'<p><b>'+review+` ${NE.t("lokale beleving(en) vragen een keuze.")}</b> ${NE.t("Bij een grotere historie, teruggezette back-up of wisseling van account wordt niet automatisch gekoppeld.")}</p>`:'')+(n?btn(`${NE.t("Koppel")} `+n+` ${NE.t("lokale beleving(en)")}`,'NatureSync.enable(true)'):'')+(review?btn(NE.t("Laat ongekoppelde belevingen lokaal"),'NatureSync.enable(false)'):'')+btn(NE.t("Synchroniseer nu"),'NatureSync.run()')+'<p class="account-notice" role="status">'+esc(NE.current(status)||(!navigator.onLine?NE.t("Offline · gegevens blijven lokaal."):on?NE.t("Klaar voor automatische synchronisatie."):NE.t("Automatische synchronisatie start zodra de app beschikbaar is.")))+'</p></section>'+detail);
+    hooks.show(`<button class="back" onclick="NatureSync.home()">${NE.t("← Terug")}</button><h1>${NE.t("Synchronisatie")}</h1><section><h2>`+esc(summary())+`</h2><p class="muted">${NE.t("Je belevingen worden altijd eerst lokaal bewaard. Met synchronisatie zijn afgeronde belevingen privé beschikbaar op je andere apparaten. Je belevingen worden niet openbaar gemaakt. Verwijderde of vervangen cloudbestanden blijven in deze testversie nog in de privéopslag staan.")}</p><p><b>`+linked().length+`</b> ${NE.t("gekoppelde afgeronde beleving(en) ·")} <b>`+n+`</b> ${NE.t("nog niet gekoppeld.")}</p>`+(foreign.length?'<p class="muted">'+foreign.length+` ${NE.t("beleving(en) horen bij een ander account en worden niet gekoppeld.")}</p>`:'')+(review?'<p><b>'+review+` ${NE.t("lokale beleving(en) vragen een keuze.")}</b> ${NE.t("Bij een grotere historie, teruggezette back-up of wisseling van account wordt niet automatisch gekoppeld.")}</p>`:'')+(n?btn(`${NE.t("Koppel")} `+n+` ${NE.t("lokale beleving(en)")}`,'NatureSync.enable(true)'):'')+(review?btn(NE.t("Laat ongekoppelde belevingen lokaal"),'NatureSync.enable(false)'):'')+btn(NE.t("Synchroniseer nu"),'NatureSync.run()')+'<p class="account-notice" role="status">'+esc(NE.current(status)||(!navigator.onLine?NE.t("Offline · gegevens blijven lokaal."):on?NE.t("Klaar voor automatische synchronisatie."):NE.t("Automatische synchronisatie start zodra de app beschikbaar is.")))+'</p></section>'+recoveryMarkup(foreign,btn)+detail);
   }
   function paint(){updateHome();render();}
-  function open(){if(!hooks||hooks.active())return;hooks.show('');render();schedule(500);}
-  window.NatureSync={personalItems,configure,sessionChanged,summary,updateHome,markNew,markDelete,markRestored,deleteHint,schedule,run,enable,resolve,preview,open,home:()=>hooks?.home(),/* deterministic planner for regression tests */choice};
+  function open(){if(!hooks||hooks.active())return;recoveryId=null;hooks.show('');render();schedule(500);}
+  window.NatureSync={personalItems,configure,sessionChanged,summary,updateHome,markNew,markDelete,markRestored,deleteHint,schedule,run,enable,resolve,preview,beginRecovery,cancelRecovery,recover,open,home:()=>{recoveryId=null;hooks?.home();schedule(250);},/* deterministic planner for regression tests */choice};
 })();

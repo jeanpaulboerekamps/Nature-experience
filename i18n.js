@@ -646,7 +646,27 @@
   "Profiel niet beschikbaar": "Profile unavailable",
   "Geen gebruikersprofielen gevonden.": "No user profiles found.",
   "Dit verzoek is niet toegestaan. Controleer of beide gebruikers een openbaar profiel met naam hebben.": "This request is not allowed. Check that both users have a public profile with a name.",
-  "Vul je openbare profielnaam in via Account voordat je een maatjesverzoek verstuurt.": "Enter your public profile name in Account before sending a buddy request."
+  "Vul je openbare profielnaam in via Account voordat je een maatjesverzoek verstuurt.": "Enter your public profile name in Account before sending a buddy request.",
+  "Een beleving vraagt herstel van de koppeling.": "An experience needs its account link repaired.",
+  "Herstel vraagt internet. Je beleving blijft lokaal bewaard.": "Recovery requires internet. Your experience remains saved locally.",
+  "Accounts controleren…": "Verifying accounts…",
+  "Je huidige account kon niet worden bevestigd. Log opnieuw in.": "Your current account could not be verified. Sign in again.",
+  "Accountverbinding niet beschikbaar.": "Account connection unavailable.",
+  "Het oude account kon niet worden bevestigd. Controleer het e-mailadres en wachtwoord.": "The previous account could not be verified. Check its email address and password.",
+  "Dit is niet het account waaraan deze beleving gekoppeld is.": "This is not the account to which this experience is linked.",
+  "Koppeling hersteld. De beleving wordt nu met je huidige account gesynchroniseerd.": "Link repaired. The experience will now sync to your current account.",
+  "Herstel onderbroken. Er is niets aan de koppeling gewijzigd.": "Recovery interrupted. The link was not changed.",
+  "Herstel niet gelukt:": "Recovery failed:",
+  "Koppeling herstellen": "Repair account link",
+  "Huidig account:": "Current account:",
+  "Bevestig het oude account met de inloggegevens daarvan. Je blijft ingelogd op je huidige account. Alleen de lokale koppeling verandert; bestaande cloudgegevens van het oude account worden niet gewijzigd.": "Verify the previous account using its sign-in details. You remain signed in to your current account. Only the local link changes; existing cloud data in the previous account will not be modified.",
+  "Maak voor de zekerheid eerst een lokale back-up.": "Make a local backup first, just in case.",
+  "E-mailadres van het oude account": "Email address of the previous account",
+  "Wachtwoord van het oude account": "Password of the previous account",
+  "Dit is mijn eigen beleving en ik wil de koppeling herstellen.": "This is my own experience and I want to repair its account link.",
+  "Herstel koppeling": "Repair link",
+  "Annuleren": "Cancel",
+  "Ander account": "Other account"
 };
   const key = 'nature-experience-language-v1';
   let preference = 'auto';

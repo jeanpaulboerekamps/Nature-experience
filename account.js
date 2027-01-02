@@ -60,6 +60,7 @@
     if(!uid)cacheProfile();
     updateHome();
     window.NatureSync?.sessionChanged?.(client, session);
+    window.NatureFriends?.sessionChanged?.(client, session);
     if(uid!==old&&showing()&&ready&&!busy)render();
     if(uid&&!profileKnown)requestProfile();
   }
@@ -94,7 +95,7 @@
       return;
     }
     if (validSession() && !recovery) {
-      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profielnaam, foto en Over mij zijn bedoeld om met andere ingelogde gebruikers te delen. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.")+'</p>'+
+      hooks.show(back()+'<h1>'+NE.t("Mijn account")+'</h1><button type="button" class="wide alt" onclick="NatureFriends.open(\'account\')">👥 '+NE.t("Mijn natuurmaatjes")+'</button><section><div class="profile-identity">'+avatarHTML('neProfileAvatar')+'<div><h2 id="neProfileTitle">'+NE.t("Ingelogd")+'</h2><p id="neEmail"></p></div></div><p class="muted">'+NE.t("Je profielnaam, foto en Over mij zijn bedoeld om met andere ingelogde gebruikers te delen. Vul alleen in wat je wilt delen. Je e-mailadres, belevingen en gevoelens blijven privé.")+'</p>'+
         '<p id="neProfileState" class="muted" role="status"></p><button class="wide alt" id="neRetryProfile" hidden>'+NE.t("Opnieuw proberen")+'</button>'+
         '<label for="neName">'+NE.t("Profielnaam (optioneel)")+'</label><input id="neName" maxlength="100" autocomplete="nickname" placeholder="'+NE.t("Jouw naam")+'">'+
         '<label for="neBio">'+NE.t("Over mij (optioneel)")+'</label><textarea id="neBio" maxlength="500" rows="4" placeholder="'+NE.t("Vertel iets over jezelf en je liefde voor de natuur…")+'"></textarea>'+
